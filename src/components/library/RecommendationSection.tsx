@@ -19,6 +19,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
+import { getRecommenderLogo } from "@/lib/library/recommender-logos";
 import { LETTER_STATUS_LABEL, RECOMMENDER_STATUS_LABEL } from "@/lib/library/labels";
 import type { LetterStatus, RecommenderStatus } from "@/lib/library/constants";
 import type { StatusTone } from "@/lib/status-colors";
@@ -39,6 +40,17 @@ function letterDates(letter: LibraryRecommenderLetter): string {
   if (letter.requested_on) parts.push(`asked ${formatLetterDate(letter.requested_on)}`);
   if (letter.received_on) parts.push(`received ${formatLetterDate(letter.received_on)}`);
   return parts.join(" · ");
+}
+
+function RecommenderLogo({ affiliation }: { affiliation: string | null }) {
+  const logo = getRecommenderLogo(affiliation);
+  if (!logo) return null;
+  return (
+    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control bg-white p-1">
+      {/* eslint-disable-next-line @next/next/no-img-element -- small static brand marks, no optimisation needed */}
+      <img src={logo.src} alt={`${logo.name} logo`} className="max-h-full max-w-full object-contain" />
+    </span>
+  );
 }
 
 type LetterTarget = { recommender: LibraryRecommender; letter: LibraryRecommenderLetter | null };
@@ -141,7 +153,8 @@ export function RecommendationSection() {
           {list.map((recommender) => (
             <li key={recommender.id} className="flex flex-col gap-3 rounded-panel border border-panel-border bg-panel p-4">
               <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
+                <RecommenderLogo affiliation={recommender.affiliation} />
+                <div className="min-w-0 flex-1">
                   <h3 className="font-display text-base font-semibold text-text-primary">{recommender.name}</h3>
                   {(recommender.affiliation || recommender.relationship) && (
                     <p className="mt-0.5 text-sm text-text-secondary">{[recommender.affiliation, recommender.relationship].filter(Boolean).join(" · ")}</p>
