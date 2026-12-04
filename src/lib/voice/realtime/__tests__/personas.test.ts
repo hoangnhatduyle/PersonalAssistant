@@ -26,6 +26,35 @@ describe("voice personas", () => {
     expect(buildToneBlock(VOICE_PERSONAS.jarvis)).toMatch(/never to what you do/i);
   });
 
+  it("has Jarvis address the user as sir with butler stock phrases, at a measured pace", () => {
+    const { tone, speed } = VOICE_PERSONAS.jarvis;
+    expect(tone).toMatch(/British/);
+    expect(tone).toMatch(/"sir"/);
+    expect(tone).toContain("Certainly, sir.");
+    expect(speed).toBe(1);
+  });
+
+  it("stops Jarvis stock phrases from claiming a change happened before it was confirmed", () => {
+    expect(VOICE_PERSONAS.jarvis.tone).toMatch(/never use a phrase that implies a change has been made/i);
+  });
+
+  it("shows Jarvis many example replies, marked as style only so their facts are never repeated as the user's", () => {
+    const { tone } = VOICE_PERSONAS.jarvis;
+    expect(tone.match(/^User: /gm)?.length).toBeGreaterThanOrEqual(20);
+    expect(tone).toMatch(/every name, time and item in them is invented/i);
+    expect(tone).toMatch(/do not repeat them word for word/i);
+  });
+
+  it("never shows an example reply claiming a change before the user's yes", () => {
+    const beforeYes = VOICE_PERSONAS.jarvis.tone.split("\n").filter((line) => line.startsWith("Proposal: "));
+    expect(beforeYes.length).toBeGreaterThanOrEqual(4);
+    for (const line of beforeYes) expect(line).toMatch(/\?$/);
+  });
+
+  it("asks Jarvis to pause naturally rather than rattle replies off", () => {
+    expect(VOICE_PERSONAS.jarvis.tone).toMatch(/natural pauses/i);
+  });
+
   it("falls back to the default for an unknown, null or undefined id", () => {
     for (const bad of ["pirate", null, undefined, 3]) expect(resolveVoicePersona(bad).id).toBe(DEFAULT_VOICE_PERSONA_ID);
     expect(resolveVoicePersona("coach").id).toBe("coach");

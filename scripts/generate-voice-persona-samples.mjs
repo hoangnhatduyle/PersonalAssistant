@@ -20,15 +20,17 @@ const rootDir = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const outDir = path.join(rootDir, "public", "voice-samples");
 
 // The same line for every preset, so the difference heard is the voice and style.
+// A preset with its own `text` overrides it to show off its stock phrases.
 const SAMPLE_TEXT = "Hi, I'm your assistant. You have two deadlines tomorrow and a study session at four. Shall I walk you through them?";
 
 const PERSONAS = [
   { id: "classic", voice: "marin", speed: 1, tone: "Warm, clear and friendly." },
   {
     id: "jarvis",
-    voice: "echo",
-    speed: 1.1,
-    tone: "The ideal AI assistant, like J.A.R.V.I.S.: professional, razor-sharp and quick, energetic, confident and polished, lively varied intonation, with dry clever wit and a touch of smart humor.",
+    voice: "cedar",
+    speed: 1,
+    tone: "A composed British AI butler, like J.A.R.V.I.S.: refined British accent, calm, even and unhurried, low-key intonation, crisp diction, formal, with bone-dry understatement delivered completely straight.",
+    text: "Certainly, sir. Two deadlines tomorrow, and a study session at four. I gather you plan to begin an hour before they're due. A bold strategy. I'll keep my optimism in reserve. Shall I walk you through them?",
   },
   { id: "coach", voice: "coral", speed: 1, tone: "An upbeat, encouraging coach: positive energy, sincere and brief." },
   { id: "calm", voice: "sage", speed: 0.95, tone: "Soft, slow and unhurried, reassuring and soothing. Never rushed." },
@@ -45,12 +47,12 @@ async function main() {
   const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
   await mkdir(outDir, { recursive: true });
 
-  for (const { id, voice, speed, tone } of PERSONAS) {
+  for (const { id, voice, speed, tone, text = SAMPLE_TEXT } of PERSONAS) {
     if (only.length > 0 && !only.includes(id)) continue;
     const response = await openai.audio.speech.create({
       model: "gpt-4o-mini-tts",
       voice,
-      input: SAMPLE_TEXT,
+      input: text,
       instructions: tone,
       speed,
       response_format: "mp3",
