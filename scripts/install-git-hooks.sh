@@ -4,7 +4,11 @@
 # fresh clone. Wired as the npm "prepare" script so `npm install` does it
 # automatically.
 set -e
-ROOT="$(git rev-parse --show-toplevel)"
+# An upload without .git (a direct `vercel deploy`) has no hooks to install.
+if ! ROOT="$(git rev-parse --show-toplevel 2>/dev/null)"; then
+  echo "[install-git-hooks] not a git checkout, skipping."
+  exit 0
+fi
 cp "$ROOT/scripts/pre-commit-template.sh" "$ROOT/.git/hooks/pre-commit"
 chmod +x "$ROOT/.git/hooks/pre-commit"
 echo "[install-git-hooks] pre-commit gate installed."
