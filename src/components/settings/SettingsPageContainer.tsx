@@ -36,6 +36,11 @@ export function SettingsPageContainer() {
           App
         </h2>
         <AppUpdatesCard />
+        {/* Temporary, for testing the on-device voice; remove with /voice-lab. A plain link on
+            purpose: the page's isolation headers only apply on a full load. */}
+        <a href="/voice-lab" className="text-sm text-accent-indigo underline">
+          Voice lab (test)
+        </a>
       </section>
     </div>
   );
