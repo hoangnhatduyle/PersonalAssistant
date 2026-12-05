@@ -14,6 +14,7 @@ import { executePendingMutation, type MutationExecutionResult, type PendingMutat
 import type { KnowledgeCitation } from "@/lib/knowledge/retrieval";
 import { loadQueuedSteps, resolveActiveConversation, setDraftMutation, setQueuedSteps } from "@/lib/voice/conversation-memory";
 import type { PageContext } from "@/lib/assistant/page-context";
+import { recordActivity } from "@/lib/assistant/activity";
 import { loadArthurAccess } from "@/lib/assistant/access-server";
 import { mayProposeAll, NO_ACCESS_CHANGE_MESSAGE } from "@/lib/voice/access-gate";
 import { runConversationTurn, type ConversationTurnOutcome, type RunConversationTurnFn } from "@/lib/voice/conversation-core";
@@ -588,6 +589,7 @@ export async function confirmVoiceSession(
     const pendingMutation = session.pending_mutation as PendingMutation;
     const result = await executePendingMutation(supabase, userId, pendingMutation);
     await markTriageItemActed(supabase, userId, pendingMutation);
+    await recordActivity(supabase, userId, "change", result.summary);
     await transition(supabase, userId, sessionId, "Executing", "execution_completed", {
       pending_mutation: null,
       ended_at: new Date().toISOString(),

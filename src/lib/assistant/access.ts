@@ -13,17 +13,17 @@ export type AccessLevel = (typeof ACCESS_LEVELS)[number];
 
 export type ArthurAccess = Record<AccessArea, AccessLevel>;
 
-/** "propose" is only offered where a change type exists. About me gains one with "remember that". */
+/** "propose" is only offered where a change type exists. */
 export const AREA_LEVELS: Record<AccessArea, readonly AccessLevel[]> = {
   schedule: ["off", "read", "propose"],
-  about: ["off", "read"],
+  about: ["off", "read", "propose"],
   email: ["off", "read", "propose"],
   people: ["off", "read"],
   knowledge: ["off", "read"],
 };
 
-/** What Arthur could do before this setting existed. */
-export const DEFAULT_ACCESS: ArthurAccess = { schedule: "propose", about: "read", email: "propose", people: "read", knowledge: "read" };
+/** What applies until the user chooses. Every change still waits for their yes. */
+export const DEFAULT_ACCESS: ArthurAccess = { schedule: "propose", about: "propose", email: "propose", people: "read", knowledge: "read" };
 
 export const NO_ACCESS: ArthurAccess = { schedule: "off", about: "off", email: "off", people: "off", knowledge: "off" };
 

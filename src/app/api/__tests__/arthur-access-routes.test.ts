@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { resolveAccess } from "@/lib/assistant/access";
 
 const state = vi.hoisted(() => ({ stored: null as unknown, signedIn: true }));
-const calls = vi.hoisted(() => ({ openai: vi.fn(), compute: vi.fn(), save: vi.fn(), from: vi.fn() }));
+const calls = vi.hoisted(() => ({ openai: vi.fn(), compute: vi.fn(), save: vi.fn(), from: vi.fn(), record: vi.fn(), list: vi.fn(), backup: vi.fn() }));
+vi.mock("@/lib/assistant/activity", () => ({ recordActivity: calls.record, listActivity: calls.list, lastBackupVoiceAt: calls.backup }));
 
 vi.mock("@/lib/env", () => ({ publicEnv: { supabaseUrl: "http://localhost", supabaseAnonKey: "anon" }, requireEnv: () => "key" }));
 vi.mock("@/lib/api/auth", async () => {
@@ -18,6 +19,7 @@ vi.mock("@/lib/weekly-review/generate-narrative", () => ({ generateNarrative: as
 const { POST: intelligence } = await import("../intelligence/route");
 const { POST: weeklyReview } = await import("../weekly-review/route");
 const { GET, PATCH } = await import("../arthur/access/route");
+const { GET: activity } = await import("../arthur/activity/route");
 
 const patch = (body: unknown) => PATCH(new Request("http://localhost/api/arthur/access", { method: "PATCH", body: JSON.stringify(body) }));
 
@@ -74,5 +76,34 @@ describe("/api/arthur/access", () => {
   it.each([{ area: "people", level: "propose" }, { area: "employers", level: "read" }, {}, null])("rejects %o", async (body) => {
     expect((await patch(body)).status).toBe(400);
     expect(calls.save).not.toHaveBeenCalled();
+  });
+});
+
+describe("the activity record", () => {
+  it("notes a weekly review only once it has been made", async () => {
+    calls.compute.mockRejectedValueOnce(new Error("down"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await weeklyReview();
+    expect(calls.record).not.toHaveBeenCalled();
+    await weeklyReview();
+    expect(calls.record).toHaveBeenCalledWith(expect.anything(), "user-1", "weekly_review", expect.any(String));
+  });
+
+  it("is served a page at a time to its owner only", async () => {
+    calls.list.mockResolvedValue({ rows: [], total: 0 });
+    calls.backup.mockResolvedValue(null);
+    const response = await activity(new Request("http://localhost/api/arthur/activity?page=2"));
+    await expect(response.json()).resolves.toMatchObject({ data: { rows: [], total: 0, backupVoiceAt: null } });
+    expect(calls.list).toHaveBeenCalledWith(expect.anything(), "user-1", 2, 20);
+    state.signedIn = false;
+    expect((await activity(new Request("http://localhost/api/arthur/activity"))).status).toBe(401);
+  });
+
+  it.each(["0", "-1", "abc", "1000000"])("falls back to a sensible page for %s", async (page) => {
+    calls.list.mockResolvedValue({ rows: [], total: 0 });
+    await activity(new Request(`http://localhost/api/arthur/activity?page=${page}`));
+    const asked = calls.list.mock.calls.at(-1)?.[2] as number;
+    expect(asked).toBeGreaterThanOrEqual(1);
+    expect(asked).toBeLessThanOrEqual(1000);
   });
 });

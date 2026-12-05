@@ -1,3 +1,4 @@
+import { recordBackupVoice } from "@/lib/assistant/activity";
 import { requireAuthenticatedContext } from "@/lib/api/auth";
 import { notFoundResponse, serverErrorResponse, validationErrorResponse } from "@/lib/api/response";
 import { REALTIME_MAX_CALL_SECONDS } from "@/lib/voice/realtime/constants";
@@ -14,7 +15,7 @@ import { synthesizeCallSpeech } from "@/lib/voice/realtime/synthesize-speech";
 export async function POST(request: Request) {
   const ctx = await requireAuthenticatedContext();
   if (!("supabase" in ctx)) return ctx;
-  const { supabase } = ctx;
+  const { supabase, user } = ctx;
   if (!usesExternalVoice("jarvis")) return notFoundResponse();
 
   const parsed = speechRequestSchema.safeParse(await request.json().catch(() => null));
@@ -27,6 +28,7 @@ export async function POST(request: Request) {
     if (!call) return notFoundResponse();
 
     const { audio, provider } = await synthesizeCallSpeech(parsed.data.text);
+    if (provider !== "elevenlabs") await recordBackupVoice(supabase, user.id);
     return new Response(new Uint8Array(audio), { headers: { "Content-Type": "application/octet-stream", "Cache-Control": "no-store", "X-Speech-Provider": provider } });
   } catch (error) {
     return serverErrorResponse("call speech failed", error);

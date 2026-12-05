@@ -1,3 +1,4 @@
+import { ABOUT_CATEGORIES, ABOUT_STATUSES, COURSE_GRADES } from "@/lib/about/constants";
 import type OpenAI from "openai";
 
 // Deliberately narrower than the internal ScheduleTimeWindow
@@ -60,7 +61,13 @@ export interface RespondToUserArgs {
 export interface ProposeMutationArgs {
   confidence: number;
   summary: string;
-  target_type: "course" | "deadline" | "task" | "note" | "reminder" | "session" | "todo_list" | "event";
+  target_type: "course" | "deadline" | "task" | "note" | "reminder" | "session" | "todo_list" | "event" | "about_entry";
+  // About me ("remember that", about_entry) and how a course went (course update).
+  details: string | null;
+  about_category: (typeof ABOUT_CATEGORIES)[number] | null;
+  about_status: (typeof ABOUT_STATUSES)[number] | null;
+  grade: (typeof COURSE_GRADES)[number] | null;
+  reflection: string | null;
   operation: "create" | "update" | "delete" | "acknowledge" | "transition" | "duplicate";
   target_id: string | null;
   course_id: string | null;
@@ -182,12 +189,12 @@ export interface TriageEmailArgs {
  * or description.
  */
 const MUTATION_FIELD_PROPERTIES_BASE = {
-  target_type: { type: "string", enum: ["course", "deadline", "task", "note", "reminder", "session", "todo_list", "event"] },
+  target_type: { type: "string", enum: ["course", "deadline", "task", "note", "reminder", "session", "todo_list", "event", "about_entry"] },
   operation: { type: "string", enum: ["create", "update", "delete", "acknowledge", "transition", "duplicate"] },
   target_id: {
     type: ["string", "null"],
     description:
-      "An id from the provided entity context (deadlines/tasks/sessions/todoLists/appointments lists as appropriate). Null for a create, and also allowed null on a Deadline series cancel (cancel_scope \"series\") when the occurrence is not yet chosen, and on a Task \"duplicate\" when no card of that name exists (set title to the spoken name instead).",
+      "An id from the provided entity context (deadlines/tasks/sessions/todoLists/appointments/aboutEntries lists as appropriate). Null for a create, and also allowed null on a Deadline series cancel (cancel_scope \"series\") when the occurrence is not yet chosen, and on a Task \"duplicate\" when no card of that name exists (set title to the spoken name instead).",
   },
   course_id: {
     type: ["string", "null"],
@@ -197,7 +204,7 @@ const MUTATION_FIELD_PROPERTIES_BASE = {
   title: {
     type: ["string", "null"],
     description:
-      "Deadline/Task title, a new Deadline Session's title, or a general Event/Appointment's title. On a Task \"duplicate\", the card name the user said.",
+      "Deadline/Task title, a new Deadline Session's title, a general Event/Appointment's title, or a short title for something new about the user (about_entry create). On a Task \"duplicate\", the card name the user said.",
   },
   due_at: {
     type: ["string", "null"],
@@ -248,6 +255,26 @@ const MUTATION_FIELD_PROPERTIES_BASE = {
   name: { type: ["string", "null"], description: "Course name, or a new Board List's name." },
   code: { type: ["string", "null"], description: "Course code (e.g. \"CS 101\")." },
   term: { type: ["string", "null"], description: "Course term (e.g. \"Fall 2026\")." },
+  grade: { type: ["string", "null"], enum: [...COURSE_GRADES, null], description: "Course update only: the letter grade the user says they got. Null otherwise." },
+  reflection: {
+    type: ["string", "null"],
+    description: "Course update only: how the user says the class went, in their words. It is added below what is already there. Null otherwise.",
+  },
+  details: {
+    type: ["string", "null"],
+    description:
+      "about_entry only: what to remember, in the user's words and nothing they did not say. On an update it is added below the entry's existing details, so send only the new part.",
+  },
+  about_category: {
+    type: ["string", "null"],
+    enum: [...ABOUT_CATEGORIES, null],
+    description: "about_entry create only (required): education, work, personal, preference (how to talk to them) or plan (anything else to keep in mind). Null otherwise.",
+  },
+  about_status: {
+    type: ["string", "null"],
+    enum: [...ABOUT_STATUSES, null],
+    description: "about_entry only: current, planned or past. On an update, set it only when the user says the thing has started, is coming, or is over.",
+  },
   deadline_id: { type: ["string", "null"], description: "A deadline id from the entity context. Required to create a Deadline Session." },
   date: {
     type: ["string", "null"],
@@ -506,7 +533,7 @@ export const CONVERSATION_TOOLS = [
     type: "function",
     name: "propose_mutation",
     description:
-      "Propose a single explicit, unambiguous data change the user just instructed: create/update/delete a Deadline, Task, Note, or Course; mark a Deadline's or Task's status via transition (\"mark done\", \"mark in progress\", \"mark submitted\", \"cancel\"); reopen a Done Task by copying it into a new Open one (operation \"duplicate\" -- what the user means by \"duplicate\" or \"reopen\" a card); acknowledge/dismiss/snooze a Reminder; create/delete a Deadline Session or mark one done/skipped; create/rename/delete a Board List (a simple named container for Task cards, e.g. \"Misc\" or a per-course reading list) -- optionally place a Task into one via list_id on a Task create/update; create/update/delete a general Appointment/Event, or mark one done/missed via transition. Call this by itself, never alongside another tool call. Never invent an id -- target_id/course_id/deadline_id/list_id must come from the entity context provided to you. If you are not confident this is really a command (versus a question or hypothetical) or an id does not clearly match the context, set confidence below 0.95 rather than guessing -- do not silently answer via respond_to_user instead just because you are unsure, since that skips the confirmation step entirely. If the command is clearly a mutation but is missing a required field (e.g. an Appointment's time), use save_mutation_draft instead of guessing a value or proposing an incomplete mutation.",
+      "Propose a single explicit, unambiguous data change the user just instructed: create/update/delete a Deadline, Task, Note, or Course; mark a Deadline's or Task's status via transition (\"mark done\", \"mark in progress\", \"mark submitted\", \"cancel\"); reopen a Done Task by copying it into a new Open one (operation \"duplicate\" -- what the user means by \"duplicate\" or \"reopen\" a card); acknowledge/dismiss/snooze a Reminder; create/delete a Deadline Session or mark one done/skipped; create/rename/delete a Board List (a simple named container for Task cards, e.g. \"Misc\" or a per-course reading list) -- optionally place a Task into one via list_id on a Task create/update; create/update/delete a general Appointment/Event, or mark one done/missed via transition; save something about the user under About me when they ask you to remember it (target_type about_entry, create or update); record a course's grade and how it went (course update). Call this by itself, never alongside another tool call. Never invent an id -- target_id/course_id/deadline_id/list_id must come from the entity context provided to you. If you are not confident this is really a command (versus a question or hypothetical) or an id does not clearly match the context, set confidence below 0.95 rather than guessing -- do not silently answer via respond_to_user instead just because you are unsure, since that skips the confirmation step entirely. If the command is clearly a mutation but is missing a required field (e.g. an Appointment's time), use save_mutation_draft instead of guessing a value or proposing an incomplete mutation.",
     strict: true,
     parameters: {
       type: "object",

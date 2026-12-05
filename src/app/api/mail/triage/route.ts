@@ -6,6 +6,8 @@ import {
   successResponse,
   validationErrorResponse,
 } from "@/lib/api/response";
+import { recordActivity } from "@/lib/assistant/activity";
+import { describeEmailCheck } from "@/lib/email-triage/summary";
 import { createTriageDeps } from "@/lib/email-triage/deps";
 import { runEmailTriage } from "@/lib/email-triage/run-triage";
 import { triageListQuerySchema, triageRunPayloadSchema } from "@/lib/email-triage/schemas";
@@ -39,6 +41,7 @@ export async function POST(request: NextRequest) {
       case "rate_limited":
         return rateLimitedResponse("Too many email checks. Try again later.");
       case "ok":
+        await recordActivity(supabase, user.id, "email_check", describeEmailCheck(provider, outcome.stats.classified));
         return successResponse<TriageRunResponse>({
           connected: true,
           needsReauth: false,

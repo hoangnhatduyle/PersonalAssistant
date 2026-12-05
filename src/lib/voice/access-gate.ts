@@ -43,18 +43,29 @@ export function refuseTool(name: string, access: ArthurAccess | undefined): { er
   return area && !canRead(access, area) ? { error: "not_shared", message: notShared(area) } : null;
 }
 
-/** Every change needs the schedule; one taken from an email also needs email. */
+/**
+ * The areas a change touches: About me for something to remember, the schedule
+ * for everything else, both for a grade or reflection (a course's, but part of
+ * About me), and email when it was taken from a message.
+ */
+function areasToChange(targetType: string, recordsGrade: boolean, fromEmail: boolean): AccessArea[] {
+  if (targetType === "about_entry") return ["about"];
+  return ["schedule", ...(recordsGrade ? (["about"] as const) : []), ...(fromEmail ? (["email"] as const) : [])];
+}
+
+function areasFor(mutation: PendingMutation): AccessArea[] {
+  const recordsGrade = mutation.targetType === "course" && mutation.operation === "update" && Boolean(mutation.payload.grade || mutation.payload.reflection);
+  return areasToChange(mutation.targetType, recordsGrade, "triageItemId" in mutation && Boolean(mutation.triageItemId));
+}
+
 export function mayProposeAll(access: ArthurAccess, mutations: readonly PendingMutation[]): boolean {
-  return mutations.every((mutation) => {
-    const fromEmail = "triageItemId" in mutation && Boolean(mutation.triageItemId);
-    return canPropose(access, "schedule") && (!fromEmail || canPropose(access, "email"));
-  });
+  return mutations.every((mutation) => areasFor(mutation).every((area) => canPropose(access, area)));
 }
 
 function describeLimits(access: ArthurAccess): string | null {
   const areas = Object.keys(AREA_LABEL) as AccessArea[];
   const off = areas.filter((area) => !canRead(access, area));
-  const readOnly = (["schedule", "email"] as const).filter((area) => canRead(access, area) && !canPropose(access, area));
+  const readOnly = (["schedule", "about", "email"] as const).filter((area) => canRead(access, area) && !canPropose(access, area));
   if (off.length === 0 && readOnly.length === 0) return null;
   return [
     "The user has limited your access.",
@@ -116,6 +127,8 @@ export function scheduleForArthur(access: ArthurAccess | undefined, payload: Sch
 /** An unfinished change is only carried forward while he may still propose it. */
 export function draftForArthur(access: ArthurAccess | undefined, draft: DraftMutationRecord | null): DraftMutationRecord | null {
   if (!draft) return null;
-  const fromEmail = "triage_item_id" in draft.mutation && Boolean(draft.mutation.triage_item_id);
-  return canPropose(access, "schedule") && (!fromEmail || canPropose(access, "email")) ? draft : null;
+  const { mutation } = draft;
+  const recordsGrade = mutation.target_type === "course" && Boolean(mutation.grade || mutation.reflection);
+  const fromEmail = "triage_item_id" in mutation && Boolean(mutation.triage_item_id);
+  return areasToChange(mutation.target_type, recordsGrade, fromEmail).every((area) => canPropose(access, area)) ? draft : null;
 }

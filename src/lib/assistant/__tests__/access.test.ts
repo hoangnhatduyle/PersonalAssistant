@@ -4,13 +4,13 @@ import { ACCESS_AREAS, AREA_LEVELS, arthurAccessPatchSchema, canPropose, canRead
 describe("Arthur's access", () => {
   it("defaults to what he could already do when nothing has been saved", () => {
     expect(resolveAccess(null)).toEqual(DEFAULT_ACCESS);
-    expect(DEFAULT_ACCESS).toEqual({ schedule: "propose", about: "read", email: "propose", people: "read", knowledge: "read" });
+    expect(DEFAULT_ACCESS).toEqual({ schedule: "propose", about: "propose", email: "propose", people: "read", knowledge: "read" });
   });
 
   it("offers no change level where no change type exists", () => {
     expect(AREA_LEVELS.people).toEqual(["off", "read"]);
     expect(AREA_LEVELS.knowledge).toEqual(["off", "read"]);
-    expect(AREA_LEVELS.about).toEqual(["off", "read"]);
+    expect(AREA_LEVELS.about).toEqual(["off", "read", "propose"]);
     expect(AREA_LEVELS.schedule).toEqual(["off", "read", "propose"]);
     expect(AREA_LEVELS.email).toEqual(["off", "read", "propose"]);
   });
@@ -42,7 +42,8 @@ describe("Arthur's access", () => {
 
   it("treats no access object at all as the default", () => {
     expect(canPropose(undefined, "schedule")).toBe(true);
-    expect(canPropose(undefined, "about")).toBe(false);
+    expect(canPropose(undefined, "about")).toBe(true);
+    expect(canPropose(undefined, "knowledge")).toBe(false);
   });
 
   it("accepts only a known area with a level that area allows", () => {

@@ -22,7 +22,8 @@ describe("AccessPanel", () => {
     await screen.findByLabelText("My schedule");
     expect(options("My schedule")).toEqual(["Off", "Read", "Read and propose changes"]);
     expect(options("Email results")).toEqual(["Off", "Read", "Read and propose changes"]);
-    for (const label of ["About me", "Tracked people", "Knowledge"]) expect(options(label)).toEqual(["Off", "Read"]);
+    expect(options("About me")).toEqual(["Off", "Read", "Read and propose changes"]);
+    for (const label of ["Tracked people", "Knowledge"]) expect(options(label)).toEqual(["Off", "Read"]);
   });
 
   it("states what is never shared", async () => {

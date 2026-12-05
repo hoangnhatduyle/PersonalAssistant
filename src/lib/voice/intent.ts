@@ -2,6 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { loadAboutContext, type AboutContextEntry } from "@/lib/about/assistant-context";
 import type { Database } from "@/lib/supabase/types";
+import { COURSE_GRADES, COURSE_REFLECTION_MAX_CHARS } from "@/lib/about/constants";
+import { aboutMutationSchema, checkAboutMutation, toAboutPendingMutation } from "@/lib/about/mutation-schema";
 import type { ArthurAccess } from "@/lib/assistant/access";
 import { loadArthurAccess } from "@/lib/assistant/access-server";
 import { applyAccessToContext } from "@/lib/voice/access-gate";
@@ -65,7 +67,11 @@ const mutationSchemaBase = z.discriminatedUnion("target_type", [
     name: z.string().nullable().default(null),
     code: z.string().nullable().default(null),
     term: z.string().nullable().default(null),
+    // How a class went (update only). The reflection is added below what the user wrote (about/mutations.ts).
+    grade: z.enum(COURSE_GRADES).nullable().default(null),
+    reflection: z.string().trim().max(COURSE_REFLECTION_MAX_CHARS).nullable().default(null),
   }),
+  aboutMutationSchema,
   z.object({
     target_type: z.literal("deadline"),
     operation: z.enum(["create", "update", "delete", "transition"]),
@@ -206,10 +212,16 @@ function requireTargetIdUnlessCreate(
 // producing a runtime `null` typed as `string`.
 export const mutationSchema = mutationSchemaBase.superRefine((value, ctx) => {
   switch (value.target_type) {
+    case "about_entry":
+      checkAboutMutation(value, ctx);
+      return;
     case "course": {
       requireTargetIdUnlessCreate(value, ctx);
       if (value.operation === "create" && !value.name) {
         ctx.addIssue({ code: "custom", message: "name is required to create a course", path: ["name"] });
+      }
+      if (value.operation === "create" && (value.grade || value.reflection)) {
+        ctx.addIssue({ code: "custom", message: "record a grade or reflection with an update, once the course exists", path: ["grade"] });
       }
       return;
     }
@@ -579,6 +591,8 @@ function estimateAndProgressFields(raw: {
  */
 export function toPendingMutation(raw: RawMutation, now: Date, timeZone: string): PendingMutation {
   switch (raw.target_type) {
+    case "about_entry":
+      return toAboutPendingMutation(raw);
     case "course": {
       if (raw.operation === "delete") {
         return { targetType: "course", operation: "delete", targetId: raw.target_id! };
@@ -598,6 +612,8 @@ export function toPendingMutation(raw: RawMutation, now: Date, timeZone: string)
           ...(raw.name ? { name: raw.name } : {}),
           ...(raw.code ? { code: raw.code } : {}),
           ...(raw.term ? { term: raw.term } : {}),
+          ...(raw.grade ? { grade: raw.grade } : {}),
+          ...(raw.reflection ? { reflection: raw.reflection } : {}),
         },
       };
     }

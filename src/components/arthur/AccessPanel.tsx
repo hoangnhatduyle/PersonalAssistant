@@ -10,7 +10,7 @@ import { ACCESS_AREAS, AREA_LEVELS, type AccessArea, type AccessLevel } from "@/
 
 const AREAS: Record<AccessArea, { label: string; covers: string }> = {
   schedule: { label: "My schedule", covers: "Deadlines, tasks, courses, events, study sessions, notes and reminders, plus your briefing and weekly review." },
-  about: { label: "About me", covers: "What you wrote under About you, with course grades and reflections. Each entry keeps its own switch." },
+  about: { label: "About me", covers: "What you wrote under About you, with course grades and reflections. With changes, he can offer to save what you ask him to remember. Each entry keeps its own switch." },
   email: { label: "Email results", covers: "Reading your triaged email, checking mail when you ask, and turning a message into a task." },
   people: { label: "Tracked people", covers: "The classes and tasks of the people you track." },
   knowledge: { label: "Knowledge", covers: "The sources you saved to your knowledge library." },

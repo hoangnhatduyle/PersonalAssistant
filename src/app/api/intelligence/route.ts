@@ -4,6 +4,7 @@ import { OCCURRENCE_OVERRIDES_EMBED } from "@/lib/api/occurrence-overrides";
 import { buildTodaysClasses, type ClassSource } from "@/lib/intelligence/todays-classes";
 import { requireEnv } from "@/lib/env";
 import { successResponse, serverErrorResponse, forbiddenResponse } from "@/lib/api/response";
+import { recordActivity } from "@/lib/assistant/activity";
 import { canRead } from "@/lib/assistant/access";
 import { loadArthurAccess } from "@/lib/assistant/access-server";
 import { buildSuggestion, type Suggestion } from "@/lib/dashboard/suggestion";
@@ -151,6 +152,8 @@ export async function POST() {
       .eq("user_id", user.id)
       .eq("status", "pending")
       .order("created_at", { ascending: false });
+
+    await recordActivity(supabase, user.id, "briefing", "Prepared your daily briefing.");
 
     return successResponse<DailyIntelligenceResponse>({
       date: todayStr,

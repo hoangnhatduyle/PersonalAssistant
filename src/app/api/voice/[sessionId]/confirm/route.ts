@@ -5,6 +5,7 @@ import {
   VoiceSessionInvalidStateError,
   VoiceSessionNotFoundError,
 } from "@/lib/voice/session";
+import { AboutTextFullError } from "@/lib/about/mutations";
 import { successResponse, notFoundResponse, validationErrorResponse, serverErrorResponse } from "@/lib/api/response";
 
 interface RouteParams {
@@ -36,6 +37,7 @@ export async function POST(_request: Request, { params }: RouteParams) {
     if (error instanceof VoiceSessionNotFoundError) return notFoundResponse();
     if (error instanceof VoiceSessionExpiredError) return validationErrorResponse("Confirmation window has expired");
     if (error instanceof VoiceSessionInvalidStateError) return validationErrorResponse(error.message);
+    if (error instanceof AboutTextFullError) return validationErrorResponse(error.message);
     return serverErrorResponse("voice confirm failed", error);
   }
 }

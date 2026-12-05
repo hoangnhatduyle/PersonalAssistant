@@ -1,11 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/types";
+import { recordActivity } from "@/lib/assistant/activity";
 import { TRIAGE_VOICE_TOP_N } from "@/lib/email-triage/constants";
 import { createTriageDeps } from "@/lib/email-triage/deps";
 import { attentionItems } from "@/lib/email-triage/rank";
 import { runEmailTriage } from "@/lib/email-triage/run-triage";
 import { loadTriageItems } from "@/lib/email-triage/store";
-import { buildAttentionSpeech } from "@/lib/email-triage/summary";
+import { buildAttentionSpeech, describeEmailCheck } from "@/lib/email-triage/summary";
 import type { SuggestedAction, TriageBucket, TriageItem } from "@/lib/email-triage/types";
 import { getMailAccount } from "@/lib/mail/accounts";
 import { MailReauthRequiredError } from "@/lib/mail/errors";
@@ -115,6 +116,7 @@ export const runEmailTriageLookup: RunEmailTriageLookupFn = async (supabase, use
         classified === 0 && skippedAlreadyTriaged === 0
           ? `I found no unread ${label} mail in that range. `
           : `I checked ${classified} new ${classified === 1 ? "email" : "emails"} in ${label}. `;
+      await recordActivity(supabase, userId, "email_check", describeEmailCheck(args.provider, classified));
       const tail = truncated ? " There was more unread mail than I check in one go." : "";
       return { message: `${lead}${buildAttentionSpeech(providerItems)}${tail}`, items: toVoiceItems(providerItems) };
     }

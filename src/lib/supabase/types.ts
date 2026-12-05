@@ -282,6 +282,38 @@ export type Database = {
           },
         ]
       }
+      arthur_activity: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          summary: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          kind: string
+          summary: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          summary?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "arthur_activity_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       checklist_items: {
         Row: {
           created_at: string
@@ -3621,6 +3653,22 @@ export type Database = {
       complete_knowledge_import: {
         Args: { p_chunks: Json; p_raw_content: string; p_source_id: string }
         Returns: boolean
+      }
+      delete_expired_arthur_activity: {
+        Args: never
+        Returns: {
+          created_at: string
+          id: string
+          kind: string
+          summary: string
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "arthur_activity"
+          isOneToOne: false
+          isSetofReturn: true
+        }
       }
       delete_expired_mail_api_requests: {
         Args: never

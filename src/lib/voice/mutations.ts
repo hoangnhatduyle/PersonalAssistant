@@ -1,5 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/types";
+import type { AboutPendingMutation } from "@/lib/about/mutation-schema";
+import { executeAboutMutation, withAppendedReflection } from "@/lib/about/mutations";
 import type {
   AppointmentPatch,
   AppointmentPayload,
@@ -60,6 +62,7 @@ export interface SessionUpdatePayload {
  * (stored in voice_sessions.pending_mutation jsonb).
  */
 export type PendingMutation =
+  | AboutPendingMutation
   | { targetType: "course"; operation: "create"; payload: CoursePayload }
   | { targetType: "course"; operation: "update"; targetId: string; payload: CoursePatch }
   | { targetType: "course"; operation: "delete"; targetId: string }
@@ -142,6 +145,9 @@ export async function executePendingMutation(
   mutation: PendingMutation,
 ): Promise<MutationExecutionResult> {
   switch (mutation.targetType) {
+    case "about_entry":
+      return executeAboutMutation(supabase, userId, mutation);
+
     case "course":
       return executeCourseMutation(supabase, userId, mutation);
 
@@ -201,7 +207,7 @@ async function executeCourseMutation(
   // update
   const { data: updated, error } = await supabase
     .from("courses")
-    .update(mutation.payload)
+    .update(await withAppendedReflection(supabase, userId, mutation.targetId, mutation.payload))
     .eq("id", mutation.targetId)
     .eq("user_id", userId)
     .is("deleted_at", null)

@@ -1,3 +1,4 @@
+import { recordBackupVoice } from "@/lib/assistant/activity";
 import { requireAuthenticatedContext } from "@/lib/api/auth";
 import { voiceSpeakSchema } from "@/lib/api/schemas";
 import { successResponse, validationErrorResponse, rateLimitedResponse, serverErrorResponse } from "@/lib/api/response";
@@ -33,12 +34,13 @@ export async function POST(request: Request) {
     // audio/mpeg (src/lib/voice/play-audio.ts's isMediaSourceStreamingSupported)
     // -- this is the first raw, non-successResponse Response anywhere in
     // src/app/api, deliberately scoped to only this branch of this route.
+    const noteBackupVoice = () => recordBackupVoice(supabase, user.id);
     if (parsed.data.stream) {
-      const stream = await synthesizeSpeechStream(parsed.data.text);
+      const stream = await synthesizeSpeechStream(parsed.data.text, noteBackupVoice);
       return new Response(stream, { status: 200, headers: { "Content-Type": "audio/mpeg", "Cache-Control": "no-store" } });
     }
 
-    const audio = await synthesizeSpeech(parsed.data.text);
+    const audio = await synthesizeSpeech(parsed.data.text, noteBackupVoice);
     return successResponse<VoiceSpeakResponse>({ audio: audio.toString("base64"), mimetype: "audio/mpeg" });
   } catch (error) {
     return serverErrorResponse("voice speak failed", error);

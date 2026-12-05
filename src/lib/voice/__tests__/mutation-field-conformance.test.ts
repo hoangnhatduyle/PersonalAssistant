@@ -44,6 +44,8 @@ const ADVERTISED: Array<{ target_type: string; operation: string; field: string 
   { target_type: "course", operation: "create", field: "name" },
   { target_type: "course", operation: "create", field: "code" },
   { target_type: "course", operation: "update", field: "name" },
+  { target_type: "course", operation: "update", field: "grade" },
+  { target_type: "course", operation: "update", field: "reflection" },
   { target_type: "todo_list", operation: "create", field: "name" },
   { target_type: "todo_list", operation: "create", field: "course_id" },
   { target_type: "event", operation: "create", field: "title" },
@@ -133,7 +135,9 @@ describe("mutation field conformance", () => {
       expect(operation).toBe("create");
     }
 
-    const raw = mutationSchema.safeParse(sampleArgs(target_type, operation, field));
+    // Grade and reflection are only valid on a course update, so they are sampled only where asked for.
+    const extra = field === "grade" ? { grade: "A-" } : field === "reflection" ? { reflection: "Worth it" } : {};
+    const raw = mutationSchema.safeParse({ ...sampleArgs(target_type, operation, field), ...extra });
     expect(raw.success).toBe(true);
     if (!raw.success) return;
     const pending = toPendingMutation(raw.data, NOW, TIMEZONE);

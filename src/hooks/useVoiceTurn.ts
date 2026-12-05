@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { currentPageQuery } from "@/lib/assistant/page-hint";
 import { apiFetch } from "@/lib/http/client";
 import {
+  aboutKeys,
   appointmentKeys,
   courseKeys,
   deadlineKeys,
@@ -36,6 +37,8 @@ export function invalidateAfterMutation(queryClient: ReturnType<typeof useQueryC
   // Board Cards are tasks (board merge) — already covered by taskKeys above.
   queryClient.invalidateQueries({ queryKey: appointmentKeys.all });
   queryClient.invalidateQueries({ queryKey: todoListKeys.all });
+  // "Remember that" writes About you.
+  queryClient.invalidateQueries({ queryKey: aboutKeys.all });
   // A Deadline/Task/Event proposed from an email-triage item marks that item
   // acted on confirm (session.ts), so the stored triage lists are stale too.
   queryClient.invalidateQueries({ queryKey: mailKeys.triage() });

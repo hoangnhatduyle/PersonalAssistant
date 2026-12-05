@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 const TABS = [
   { href: "/arthur/about", label: "About you" },
   { href: "/arthur/access", label: "Access" },
+  { href: "/arthur/activity", label: "Activity" },
 ];
 
 /** Section switcher for the Arthur tab. */

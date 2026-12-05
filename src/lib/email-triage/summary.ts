@@ -61,3 +61,9 @@ export function buildAttentionSpeech(items: readonly TriageItem[], limit: number
   }
   return sentences.join(" ");
 }
+
+/** One line for Arthur's activity list: which mailbox and how much, nothing from the messages. */
+export function describeEmailCheck(provider: "google" | "microsoft", classified: number): string {
+  const mailbox = provider === "google" ? "Gmail" : "Outlook";
+  return `Checked ${mailbox}: ${classified} new ${classified === 1 ? "email" : "emails"}.`;
+}

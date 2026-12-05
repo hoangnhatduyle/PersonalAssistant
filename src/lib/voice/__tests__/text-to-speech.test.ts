@@ -161,3 +161,18 @@ describe("synthesizeSpeech (buffered)", () => {
     expect(mocks.openAISpeechCreate).toHaveBeenCalledWith(arthurBackup);
   });
 });
+
+describe("telling Arthur's record the backup voice stood in", () => {
+  it("says so only when ElevenLabs fails", async () => {
+    const noted = vi.fn(async () => {});
+    mocks.elevenLabsConvert.mockResolvedValueOnce(streamFromChunks([new Uint8Array([1])]));
+    await readAll(await synthesizeSpeechStream("hello", noted));
+    expect(noted).not.toHaveBeenCalled();
+
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.elevenLabsConvert.mockRejectedValueOnce(new Error("quota_exceeded"));
+    mocks.openAISpeechCreate.mockResolvedValue(new Response(new Uint8Array([7])));
+    await synthesizeSpeech("hello", noted);
+    expect(noted).toHaveBeenCalledTimes(1);
+  });
+});

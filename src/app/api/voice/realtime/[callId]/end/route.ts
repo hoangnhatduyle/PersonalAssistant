@@ -1,7 +1,18 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { recordActivity } from "@/lib/assistant/activity";
+import type { Database } from "@/lib/supabase/types";
 import { requireAuthenticatedContext } from "@/lib/api/auth";
 import { serverErrorResponse, successResponse, validationErrorResponse } from "@/lib/api/response";
 import { endRequestSchema } from "@/lib/voice/realtime/schemas";
 import { z } from "zod";
+
+/** A line for the activity list: how long the call ran, on the server's own times. */
+async function recordCall(supabase: SupabaseClient<Database>, userId: string, callId: string, endedAt: string): Promise<void> {
+  const { data } = await supabase.from("voice_realtime_calls").select("started_at").eq("id", callId).eq("user_id", userId).maybeSingle();
+  if (!data) return;
+  const minutes = Math.max(1, Math.round((Date.parse(endedAt) - Date.parse(data.started_at)) / 60_000));
+  await recordActivity(supabase, userId, "call", `A voice call of about ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`);
+}
 
 interface RouteParams {
   params: Promise<{ callId: string }>;
@@ -22,7 +33,7 @@ interface RouteParams {
 export async function POST(request: Request, { params }: RouteParams) {
   const ctx = await requireAuthenticatedContext();
   if (!("supabase" in ctx)) return ctx;
-  const { supabase } = ctx;
+  const { supabase, user } = ctx;
 
   const { callId } = await params;
   if (!z.uuid().safeParse(callId).success) return validationErrorResponse("Invalid call id");
@@ -39,6 +50,8 @@ export async function POST(request: Request, { params }: RouteParams) {
 
   const { data, error } = await supabase.rpc("end_voice_realtime_call", { p_call_id: callId, p_reason: parsed.data.reason });
   if (error) return serverErrorResponse("realtime call end failed", error);
+
+  if (data !== null) await recordCall(supabase, user.id, callId, data);
 
   // null means there was nothing open to end (already ended, unknown, or not theirs): a repeat is harmless.
   return successResponse({ ended: data !== null });

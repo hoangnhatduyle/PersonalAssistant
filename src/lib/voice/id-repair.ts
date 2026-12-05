@@ -44,6 +44,7 @@ export function collectKnownIds(context: EntityContext): string[] {
     ...context.appointments,
     ...context.knowledgeSources,
     ...context.people,
+    ...(context.aboutEntries ?? []),
   ].map((entity) => entity.id);
   return [...new Set(ids)];
 }

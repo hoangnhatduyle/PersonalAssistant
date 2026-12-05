@@ -10,6 +10,9 @@ import {
   usesExternalVoice,
 } from "@/lib/voice/realtime/external-voice";
 
+/** Told when ElevenLabs failed and the backup voice is standing in. */
+export type BackupVoiceListener = () => Promise<void>;
+
 export interface SynthesizeFn {
   (text: string): Promise<Buffer>;
 }
@@ -102,7 +105,7 @@ async function getOpenAISpeechStream(text: string): Promise<ReadableStream<Uint8
  * Provider-fallback semantics mirror synthesizeSpeech's, constrained to what
  * peekFirstChunk makes possible -- see its doc comment.
  */
-export async function synthesizeSpeechStream(text: string): Promise<ReadableStream<Uint8Array>> {
+export async function synthesizeSpeechStream(text: string, onBackupVoice?: BackupVoiceListener): Promise<ReadableStream<Uint8Array>> {
   if (!usesExternalVoice("jarvis")) return getOpenAISpeechStream(text);
   try {
     return await peekFirstChunk(await getElevenLabsStream(text));
@@ -110,6 +113,7 @@ export async function synthesizeSpeechStream(text: string): Promise<ReadableStre
     // Same security-review rationale as synthesizeSpeech's catch below:
     // log only the message, never the raw error object (may embed `text`).
     console.error("ElevenLabs streaming TTS failed before first byte, falling back to OpenAI:", error instanceof Error ? error.message : error);
+    await onBackupVoice?.();
     return getOpenAISpeechStream(text);
   }
 }
@@ -119,7 +123,7 @@ export async function synthesizeSpeechStream(text: string): Promise<ReadableStre
  * realtime/external-voice.ts), with his OpenAI backup when ElevenLabs is
  * switched off or fails (out of credits, outage).
  */
-export async function synthesizeSpeech(text: string): Promise<Buffer> {
+export async function synthesizeSpeech(text: string, onBackupVoice?: BackupVoiceListener): Promise<Buffer> {
   if (!usesExternalVoice("jarvis")) return synthesizeWithOpenAI(text);
   try {
     return await synthesizeWithElevenLabs(text);
@@ -130,6 +134,7 @@ export async function synthesizeSpeech(text: string): Promise<Buffer> {
     // sensitive per this project's NC-003), which a full object dump would
     // otherwise write to plaintext server logs.
     console.error("ElevenLabs TTS failed, falling back to OpenAI:", error instanceof Error ? error.message : error);
+    await onBackupVoice?.();
     return synthesizeWithOpenAI(text);
   }
 }
