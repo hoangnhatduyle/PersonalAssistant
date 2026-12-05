@@ -25,7 +25,7 @@ const PREFIX_LENGTH = 8;
 const HEX_PREFIX = /^[0-9a-f]{8}/i;
 
 /** Argument names that carry an id the model took from the entity context. */
-const ID_FIELDS = ["target_id", "course_id", "deadline_id", "list_id", "person_id"] as const;
+const ID_FIELDS = ["target_id", "course_id", "deadline_id", "list_id", "person_id", "about_entry_id"] as const;
 
 export interface IdRepair {
   field: string;

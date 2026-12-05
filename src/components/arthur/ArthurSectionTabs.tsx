@@ -7,6 +7,7 @@ const TABS = [
   { href: "/arthur/about", label: "About you" },
   { href: "/arthur/access", label: "Access" },
   { href: "/arthur/activity", label: "Activity" },
+  { href: "/arthur/follow-ups", label: "Follow-ups" },
 ];
 
 /** Section switcher for the Arthur tab. */

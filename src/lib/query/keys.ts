@@ -94,6 +94,7 @@ export const mailKeys = {
 export const aboutKeys = {
   all: ["about"] as const,
   entries: () => [...aboutKeys.all, "entries"] as const,
+  followUps: () => [...aboutKeys.all, "followups"] as const,
 };
 
 export const libraryKeys = {

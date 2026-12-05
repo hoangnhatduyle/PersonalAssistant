@@ -52,6 +52,7 @@ import type { PageContext } from "@/lib/assistant/page-context";
 import { describePage } from "@/lib/voice/page-line";
 import { canRead } from "@/lib/assistant/access";
 import { aboutResultForArthur, draftForArthur, refuseTool, scheduleForArthur } from "@/lib/voice/access-gate";
+import { FOLLOW_UP_NEEDS_A_CALL_MESSAGE, needsACall } from "@/lib/voice/follow-up-gate";
 
 export interface ConversationAnswer {
   kind: "answer";
@@ -770,6 +771,9 @@ export const runConversationTurn: RunConversationTurnFn = async (supabase, userI
         };
       }
       const { confidence, summary, mutation, queuedSteps } = proposal;
+      if (needsACall([mutation, ...queuedSteps.map((step) => step.mutation)])) {
+        return { kind: "answer", message: FOLLOW_UP_NEEDS_A_CALL_MESSAGE, conversationId: activeConversationId };
+      }
       return { kind: "mutation_proposal", confidence, summary, mutation, queuedSteps, conversationId: activeConversationId };
     }
 

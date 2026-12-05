@@ -150,6 +150,64 @@ export type Database = {
           },
         ]
       }
+      about_followups: {
+        Row: {
+          ask_after: string
+          asked_at: string | null
+          created_at: string
+          entry_id: string | null
+          id: string
+          question: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          ask_after: string
+          asked_at?: string | null
+          created_at?: string
+          entry_id?: string | null
+          id?: string
+          question: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          ask_after?: string
+          asked_at?: string | null
+          created_at?: string
+          entry_id?: string | null
+          id?: string
+          question?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "about_followups_entry_id_fkey"
+            columns: ["entry_id"]
+            isOneToOne: false
+            referencedRelation: "about_entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "about_followups_entry_id_fkey"
+            columns: ["entry_id"]
+            isOneToOne: false
+            referencedRelation: "active_about_entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "about_followups_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       appointment_occurrence_status: {
         Row: {
           appointment_id: string

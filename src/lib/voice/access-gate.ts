@@ -49,7 +49,7 @@ export function refuseTool(name: string, access: ArthurAccess | undefined): { er
  * About me), and email when it was taken from a message.
  */
 function areasToChange(targetType: string, recordsGrade: boolean, fromEmail: boolean): AccessArea[] {
-  if (targetType === "about_entry") return ["about"];
+  if (targetType === "about_entry" || targetType === "follow_up") return ["about"];
   return ["schedule", ...(recordsGrade ? (["about"] as const) : []), ...(fromEmail ? (["email"] as const) : [])];
 }
 

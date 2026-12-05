@@ -35,7 +35,7 @@ export async function POST(request: Request) {
     // A previous call that never reported its end (app killed) must not stay open.
     await supabase.rpc("close_open_voice_realtime_calls");
 
-    const { instructions, voice, speed, externalSpeech, greeting } = await buildCallInstructions(supabase, user.id, now, undefined, parsePageContext(new URL(request.url).searchParams));
+    const { instructions, voice, speed, externalSpeech, greeting } = await buildCallInstructions(supabase, user.id, now, undefined, parsePageContext(new URL(request.url).searchParams), { raiseFollowUp: true });
     const model = resolveModel();
     const openai = new OpenAI({ apiKey: requireEnv("OPENAI_API_KEY") });
     const secret = await openai.realtime.clientSecrets.create({

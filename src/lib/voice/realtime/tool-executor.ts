@@ -1,5 +1,8 @@
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { markDueFollowUpAsked } from "@/lib/about/followups";
+import { canRead } from "@/lib/assistant/access";
+import { todayInZone } from "@/lib/format/zoned-datetime";
 import type { Database } from "@/lib/supabase/types";
 import type { KnowledgeCitation } from "@/lib/knowledge/retrieval";
 import {
@@ -65,6 +68,8 @@ export interface CallToolPorts {
   listAwaitingSessions(): Promise<PendingSessionRow[]>;
   confirm(sessionId: string): Promise<VoiceConfirmResult>;
   decline(sessionId: string): Promise<{ message: string }>;
+  /** Ticks off the follow-up currently on offer; false when the id is not it. */
+  markFollowUpAsked(followUpId: string, timezone: string, now: Date): Promise<boolean>;
 }
 
 export interface ExecuteCallToolInput {
@@ -145,6 +150,8 @@ export async function executeCallTool(ports: CallToolPorts, input: ExecuteCallTo
         return await declinePending(ports, call);
       case "end_call":
         return { output: { status: "ending" }, endCall: true };
+      case "mark_follow_up_asked":
+        return await markFollowUp(ports, call, now);
       default:
         return await dispatchData(ports, call, now);
     }
@@ -248,6 +255,22 @@ async function saveDraft(ports: CallToolPorts, call: ToolCallLike): Promise<Call
   const { question, mutation } = parseSaveMutationDraftArgs(call, state.context);
   await ports.saveDraft(state.conversationId, { mutation, question });
   return { output: { status: "draft_saved", instruction: `Ask the user: ${question}` } };
+}
+
+const followUpArgsSchema = z.object({ follow_up_id: z.string().min(1) });
+
+/** Bookkeeping only, so no yes is needed: it records that a question the user agreed to has been asked. */
+async function markFollowUp(ports: CallToolPorts, call: ToolCallLike, now: Date): Promise<CallToolResult> {
+  let args: z.infer<typeof followUpArgsSchema>;
+  try {
+    args = followUpArgsSchema.parse(JSON.parse(call.arguments));
+  } catch {
+    return error("follow_up_id is required: copy it from your instructions.");
+  }
+  const state = await ports.loadState();
+  if (!canRead(state.context.access, "about")) return error("About me is not shared with you.");
+  const noted = await ports.markFollowUpAsked(args.follow_up_id, state.timezone, now);
+  return { output: noted ? { status: "noted" } : { status: "not_found" } };
 }
 
 /** Finds the caller's pending session the model meant, tolerating a garbled copy of its id. */
@@ -364,5 +387,6 @@ export function createCallToolPorts(supabase: SupabaseClient<Database>, userId: 
     },
     confirm: (sessionId) => confirmVoiceSession(supabase, userId, sessionId),
     decline: (sessionId) => declineVoiceSession(supabase, userId, sessionId),
+    markFollowUpAsked: (followUpId, timezone, now) => markDueFollowUpAsked(supabase, userId, followUpId, todayInZone(timezone, now), now),
   };
 }

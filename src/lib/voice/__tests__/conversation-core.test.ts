@@ -1408,3 +1408,13 @@ describe("dispatchTool and Arthur's access", () => {
     expect(runWeeklyReviewLookup).toHaveBeenLastCalledWith(expect.anything(), "user-1", expect.any(Date), { includeEmails: false });
   });
 });
+
+describe("follow-ups outside a call", () => {
+  it("are declined, with nothing proposed", async () => {
+    mocks.responsesCreate.mockReset().mockResolvedValue({
+      output: [{ type: "function_call", call_id: "f-1", name: "propose_mutation", arguments: JSON.stringify({ confidence: 0.99, summary: "Shall I ask?", target_type: "follow_up", operation: "create", follow_up_question: "How did it go?", ask_after: "2026-06-20" }) }],
+    });
+    const outcome = await runConversationTurn(fakeSupabase, "user-1", "ask me how it goes", "conversation-1");
+    expect(outcome).toMatchObject({ kind: "answer", message: expect.stringMatching(/on a call/) });
+  });
+});

@@ -53,6 +53,7 @@ function makePorts(overrides: Partial<CallToolPorts> = {}) {
     listAwaitingSessions: vi.fn(async (): Promise<PendingSessionRow[]> => [{ id: SESSION_ID, transcript: "delete my rent task", pending_mutation: { targetType: "task", operation: "delete", targetId: TASK_ID } }]),
     confirm: vi.fn(async () => ({ executed: true, result: { summary: "Deleted the task Pay rent.", data: {} }, next: null })),
     decline: vi.fn(async () => ({ message: "Okay, I won't delete it." })),
+    markFollowUpAsked: vi.fn(async () => true),
     ...overrides,
   };
   return ports satisfies CallToolPorts;

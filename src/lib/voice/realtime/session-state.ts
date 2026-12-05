@@ -1,4 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { dueFollowUp } from "@/lib/about/followups";
+import { canPropose, canRead } from "@/lib/assistant/access";
+import { todayInZone } from "@/lib/format/zoned-datetime";
+import { FOLLOW_UP_OFFER, followUpToRaise } from "@/lib/voice/realtime/companion";
 import type { Database } from "@/lib/supabase/types";
 import { loadConversationHistory, loadDraftMutation, resolveActiveConversation } from "@/lib/voice/conversation-memory";
 import { loadEntityContext, loadUserTimezone } from "@/lib/voice/intent";
@@ -9,6 +13,16 @@ import { loadSchedule, toScheduleToolPayload } from "@/lib/voice/schedule-loader
 import { SPOKEN_TEXT_STYLE, usesExternalVoice } from "@/lib/voice/realtime/external-voice";
 import { buildRealtimeInstructions } from "@/lib/voice/realtime/instructions";
 import { ARTHUR_PERSONA, buildToneBlock } from "@/lib/voice/realtime/personas";
+
+/** A question that cannot be read must not stop the call. */
+async function loadDueFollowUp(supabase: SupabaseClient<Database>, userId: string, today: string) {
+  try {
+    return await dueFollowUp(supabase, userId, today);
+  } catch (error) {
+    console.error("due follow-up could not be read:", error instanceof Error ? error.message : error);
+    return null;
+  }
+}
 
 /**
  * Everything a call's instructions are built from, loaded the same way a
@@ -23,6 +37,8 @@ export async function buildCallInstructions(
   /** A specific conversation to build for. Defaults to the user's active one; the eval passes its own so concurrent cases stay isolated. */
   conversationId?: string,
   page?: PageContext | null,
+  /** Set only when a call starts: a mid-call refresh never brings in a follow-up. */
+  options: { raiseFollowUp?: boolean } = {},
 ): Promise<{ instructions: string; timezone: string; voice: string; speed: number; externalSpeech: boolean; greeting: string }> {
   const conversation = { conversationId: conversationId ?? (await resolveActiveConversation(supabase, userId, now)).conversationId };
   const persona = ARTHUR_PERSONA;
@@ -34,6 +50,8 @@ export async function buildCallInstructions(
     loadConversationHistory(supabase, userId, conversation.conversationId),
   ]);
   const externalSpeech = usesExternalVoice(persona.id);
+  const followUp = options.raiseFollowUp && canRead(context.access, "about") ? await loadDueFollowUp(supabase, userId, todayInZone(timezone, now)) : null;
+  const followUpBlock = [canPropose(context.access, "about") ? FOLLOW_UP_OFFER : "", followUp ? followUpToRaise(followUp) : ""].filter(Boolean).join("\n\n");
   return {
     externalSpeech,
     greeting: persona.greeting(now, timezone),
@@ -49,6 +67,7 @@ export async function buildCallInstructions(
       draft: draftForArthur(context.access, draft),
       history,
       pageLine: describePage(page, context),
+      followUpBlock,
       toneBlock: [buildToneBlock(persona), externalSpeech ? SPOKEN_TEXT_STYLE : ""].filter(Boolean).join(" "),
     }),
   };

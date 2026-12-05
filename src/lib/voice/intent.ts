@@ -4,6 +4,7 @@ import { loadAboutContext, type AboutContextEntry } from "@/lib/about/assistant-
 import type { Database } from "@/lib/supabase/types";
 import { COURSE_GRADES, COURSE_REFLECTION_MAX_CHARS } from "@/lib/about/constants";
 import { aboutMutationSchema, checkAboutMutation, toAboutPendingMutation } from "@/lib/about/mutation-schema";
+import { checkFollowUpMutation, followUpMutationSchema, toFollowUpPendingMutation } from "@/lib/about/followup-mutation-schema";
 import type { ArthurAccess } from "@/lib/assistant/access";
 import { loadArthurAccess } from "@/lib/assistant/access-server";
 import { applyAccessToContext } from "@/lib/voice/access-gate";
@@ -72,6 +73,7 @@ const mutationSchemaBase = z.discriminatedUnion("target_type", [
     reflection: z.string().trim().max(COURSE_REFLECTION_MAX_CHARS).nullable().default(null),
   }),
   aboutMutationSchema,
+  followUpMutationSchema,
   z.object({
     target_type: z.literal("deadline"),
     operation: z.enum(["create", "update", "delete", "transition"]),
@@ -214,6 +216,9 @@ export const mutationSchema = mutationSchemaBase.superRefine((value, ctx) => {
   switch (value.target_type) {
     case "about_entry":
       checkAboutMutation(value, ctx);
+      return;
+    case "follow_up":
+      checkFollowUpMutation(value, ctx);
       return;
     case "course": {
       requireTargetIdUnlessCreate(value, ctx);
@@ -593,6 +598,8 @@ export function toPendingMutation(raw: RawMutation, now: Date, timeZone: string)
   switch (raw.target_type) {
     case "about_entry":
       return toAboutPendingMutation(raw);
+    case "follow_up":
+      return toFollowUpPendingMutation(raw);
     case "course": {
       if (raw.operation === "delete") {
         return { targetType: "course", operation: "delete", targetId: raw.target_id! };

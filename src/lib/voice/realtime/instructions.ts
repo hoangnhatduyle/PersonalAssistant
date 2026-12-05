@@ -54,6 +54,8 @@ export interface RealtimeInstructionsInput {
   toneBlock?: string;
   /** Where the user is in the app (voice/page-line.ts); empty or omitted adds nothing. */
   pageLine?: string;
+  /** Follow-up rules and any question due this call (./companion.ts); empty or omitted adds nothing. */
+  followUpBlock?: string;
 }
 
 export function buildRealtimeInstructions(input: RealtimeInstructionsInput): string {
@@ -62,6 +64,7 @@ export function buildRealtimeInstructions(input: RealtimeInstructionsInput): str
     input.toneBlock,
     CONVERSATION_SYSTEM_PROMPT,
     buildTurnContext(input.now, input.timezone, input.context, input.todaySchedule, input.draft) + (input.pageLine ?? "") + describeHistory(input.history),
+    input.followUpBlock,
   ]
     .filter((part): part is string => Boolean(part))
     .join("\n\n");

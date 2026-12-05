@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CONVERSATION_TOOLS } from "@/lib/voice/tools";
+import { withFollowUp } from "../follow-up-tools";
 import { adaptDescriptionForCall, adaptSchemaForCall, buildRealtimeTools, CALL_ONLY_TOOLS, EXCLUDED_FROM_CALL, FINALIZING_CALL_TOOLS } from "../tools";
 
 describe("buildRealtimeTools", () => {
@@ -33,7 +34,7 @@ describe("buildRealtimeTools", () => {
     for (const shipped of CONVERSATION_TOOLS) {
       const onCall = tools.find((tool) => tool.name === shipped.name);
       if (!onCall) continue;
-      expect(onCall.parameters).toEqual(adaptSchemaForCall(shipped.parameters));
+      expect(onCall.parameters).toEqual(adaptSchemaForCall(shipped.name === "propose_mutation" ? withFollowUp(shipped.parameters) : shipped.parameters));
       expect(Object.keys(onCall.parameters)).toEqual(Object.keys(shipped.parameters));
     }
     const strip = (value: unknown): unknown =>
@@ -43,7 +44,8 @@ describe("buildRealtimeTools", () => {
           ? Object.fromEntries(Object.entries(value).filter(([key]) => key !== "description").map(([key, v]) => [key, strip(v)]))
           : value;
     const proposeShipped = CONVERSATION_TOOLS.find((tool) => tool.name === "propose_mutation")!;
-    expect(strip(tools.find((tool) => tool.name === "propose_mutation")!.parameters)).toEqual(strip(proposeShipped.parameters));
+    // The one addition: a call can also propose a follow-up (see ../follow-up-tools.ts).
+    expect(strip(tools.find((tool) => tool.name === "propose_mutation")!.parameters)).toEqual(strip(withFollowUp(proposeShipped.parameters)));
   });
 
   it("no longer tells the model to call respond_to_user, a tool it does not have (descriptions or schema notes)", () => {

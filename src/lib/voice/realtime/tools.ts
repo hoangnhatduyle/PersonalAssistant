@@ -1,3 +1,4 @@
+import { MARK_FOLLOW_UP_ASKED_DEFINITION, withFollowUp } from "@/lib/voice/realtime/follow-up-tools";
 import { CONVERSATION_TOOLS } from "@/lib/voice/tools";
 
 /**
@@ -5,7 +6,7 @@ import { CONVERSATION_TOOLS } from "@/lib/voice/tools";
  *
  * Derived from the same CONVERSATION_TOOLS the press-to-talk loop uses, so a
  * change to a tool's schema or description reaches both paths, minus what a
- * live call can't use and plus the three call-only tools.
+ * live call can't use and plus the call-only tools (and follow-ups, see ./follow-up-tools.ts).
  */
 
 /** Realtime function tools are plain JSON-schema functions: no `strict` structured-output flag. */
@@ -26,7 +27,7 @@ export interface RealtimeToolDefinition {
 export const EXCLUDED_FROM_CALL = ["respond_to_user", "start_new_conversation", "get_personalization_suggestions"] as const;
 
 /** Tools that exist only on a call. */
-export const CALL_ONLY_TOOLS = ["confirm_pending_mutation", "decline_pending_mutation", "end_call"] as const;
+export const CALL_ONLY_TOOLS = ["confirm_pending_mutation", "decline_pending_mutation", "end_call", "mark_follow_up_asked"] as const;
 export type CallOnlyToolName = (typeof CALL_ONLY_TOOLS)[number];
 
 /**
@@ -89,6 +90,7 @@ const CALL_ONLY_DEFINITIONS: RealtimeToolDefinition[] = [
       "Hang up. Call this when the user says goodbye, thanks you and signs off, or asks to end the call -- after a brief spoken farewell. Not for a pause in conversation.",
     parameters: { type: "object", properties: {}, required: [], additionalProperties: false },
   },
+  MARK_FOLLOW_UP_ASKED_DEFINITION,
 ];
 
 export function buildRealtimeTools(): RealtimeToolDefinition[] {
@@ -98,7 +100,7 @@ export function buildRealtimeTools(): RealtimeToolDefinition[] {
       type: "function",
       name: tool.name,
       description: adaptDescriptionForCall(tool.description),
-      parameters: adaptSchemaForCall(tool.parameters) as Record<string, unknown>,
+      parameters: adaptSchemaForCall(tool.name === "propose_mutation" ? withFollowUp(tool.parameters) : tool.parameters) as Record<string, unknown>,
     }),
   );
   return [...shared, ...CALL_ONLY_DEFINITIONS];

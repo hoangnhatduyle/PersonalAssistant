@@ -1,6 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/types";
 import type { AboutPendingMutation } from "@/lib/about/mutation-schema";
+import type { FollowUpPendingMutation } from "@/lib/about/followup-mutation-schema";
+import { executeFollowUpMutation } from "@/lib/about/followups";
 import { executeAboutMutation, withAppendedReflection } from "@/lib/about/mutations";
 import type {
   AppointmentPatch,
@@ -63,6 +65,7 @@ export interface SessionUpdatePayload {
  */
 export type PendingMutation =
   | AboutPendingMutation
+  | FollowUpPendingMutation
   | { targetType: "course"; operation: "create"; payload: CoursePayload }
   | { targetType: "course"; operation: "update"; targetId: string; payload: CoursePatch }
   | { targetType: "course"; operation: "delete"; targetId: string }
@@ -145,6 +148,8 @@ export async function executePendingMutation(
   mutation: PendingMutation,
 ): Promise<MutationExecutionResult> {
   switch (mutation.targetType) {
+    case "follow_up":
+      return executeFollowUpMutation(supabase, userId, mutation);
     case "about_entry":
       return executeAboutMutation(supabase, userId, mutation);
 
