@@ -13,7 +13,7 @@ const context: EntityContext = {
   deadlines: [{ id: ID, title: "Essay", course_id: ID, due_at: "2026-10-01T00:00:00Z", status: "Not Started", recurring: false, validEvents: [] }],
   tasks: [{ id: ID, title: "Milk", list_id: null, status: "Open", validEvents: [] }],
   todoLists: [{ id: ID, name: "Errands", course_id: null }],
-  sessions: [{ id: ID, title: "Study", deadline_id: ID, status: "planned", validEvents: [] }],
+  sessions: [{ id: ID, title: "Study", deadline_id: ID, date: "2026-10-01", status: "planned", validEvents: [] }],
   appointments: [{ id: ID, title: "Dentist", date: "2026-10-01", time: null, status: "planned", validEvents: [] }],
   knowledgeSources: [{ id: ID, title: "Paper" }],
   people: [{ id: ID, name: "Tien", relationship: "partner" }],

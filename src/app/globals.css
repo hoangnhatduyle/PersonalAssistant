@@ -57,6 +57,9 @@ body {
 }
 .arthur-portrait::before { inset: -6px; border: 1px solid rgb(45 212 191 / 0.22); }
 .arthur-portrait::after { inset: -12px; border: 1px solid rgb(168 85 247 / 0.14); }
+/* In the bar there is only room for one close ring. */
+.arthur-portrait.arthur-portrait-snug::before { inset: -3px; }
+.arthur-portrait.arthur-portrait-snug::after { display: none; }
 .arthur-portrait[data-size="xs"]::before,
 .arthur-portrait[data-size="xs"]::after { display: none; }
 .arthur-portrait[data-working="true"]::before { border-color: rgb(45 212 191 / 0.15); border-top-color: var(--accent-teal); }
@@ -388,4 +391,21 @@ body {
 .cadence-day-picker .rdp-day_button:focus-visible {
   outline: 2px solid var(--accent-indigo);
   outline-offset: 1px;
+}
+
+/* On narrow screens Arthur's bar sits at the foot of every signed-in page; toasts and the page's last line stay above it. */
+@media (max-width: 767px) {
+  body:has([data-arthur-bar]) { --arthur-bar-space: calc(5.25rem + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* While Arthur is open in the left panel, the menu draws closer to give him room. */
+nav:has([data-arthur-open]) > a { padding-block: 0.375rem; }
+@keyframes arthur-dock-in { from { transform: translateY(1.5rem); opacity: 0.4; } }
+@media (prefers-reduced-motion: no-preference) {
+  .arthur-dock-open { animation: arthur-dock-in 0.24s cubic-bezier(0.16, 1, 0.3, 1); }
+}
+
+@keyframes arthur-sheet-in { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: no-preference) {
+  .arthur-sheet { animation: arthur-sheet-in 0.28s cubic-bezier(0.16, 1, 0.3, 1); }
 }

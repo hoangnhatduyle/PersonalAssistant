@@ -5,17 +5,18 @@ import { createMailAccount, createMailTriageItem } from "../supabase/tests/helpe
 // A real triage run needs live Gmail/Outlook + OpenAI, which can't be
 // automated here. This covers what a fresh user sees (no flagged mail, no
 // request fired on load) and the stored-results path using seeded rows.
-test("Today shows 'Needs your attention' as an empty card with a Ask Arthur to check button, and never runs a check on load", async ({ page }) => {
+test("Today shows 'Needs your attention' as an empty report with an Ask Arthur to check button, and never runs a check on load", async ({ page }) => {
   const runs: string[] = [];
   page.on("request", (request) => {
     if (request.method() === "POST" && request.url().includes("/api/mail/triage")) runs.push(request.url());
   });
   await createUserAndSignIn(page);
 
+  const tab = page.getByTestId("email-attention-card-tab");
+  await expect(tab.getByText("Needs your attention")).toBeVisible();
+  await expect(tab.getByText(/no flagged emails/i)).toBeVisible();
+  await tab.click();
   const card = page.getByTestId("email-attention-card");
-  await expect(card).toBeVisible();
-  await expect(card.getByText("Needs your attention")).toBeVisible();
-  await expect(card.getByText(/no flagged emails/i)).toBeVisible();
   await expect(card.getByRole("button", { name: "Ask Arthur to check" })).toBeVisible();
 
   await card.getByRole("button", { name: "Ask Arthur to check" }).click();
@@ -38,6 +39,7 @@ test("a stored Needs-action email appears on the card with its reason and can be
   );
 
   await page.goto("/");
+  await page.getByTestId("email-attention-card-tab").click();
   const card = page.getByTestId("email-attention-card");
   await expect(card.getByText("Lease renewal due Friday")).toBeVisible();
   await expect(card.getByText("Needs action")).toBeVisible();

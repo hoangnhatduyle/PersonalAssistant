@@ -2527,6 +2527,32 @@ export type Database = {
           },
         ]
       }
+      voice_turn_requests: {
+        Row: {
+          created_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "voice_turn_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       active_about_entries: {
@@ -3713,6 +3739,20 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "voice_speak_requests"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      delete_expired_voice_turn_requests: {
+        Args: never
+        Returns: {
+          created_at: string
+          id: string
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "voice_turn_requests"
           isOneToOne: false
           isSetofReturn: true
         }

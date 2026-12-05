@@ -22,6 +22,7 @@ test.describe("Arthur tab: Access", () => {
 
     // With the schedule off, the briefing is refused before any model is called.
     await page.goto("/");
+    await page.getByRole("button", { name: /Daily Intelligence/ }).click();
     await page.getByRole("button", { name: "Ask Arthur for today's briefing" }).click();
     await expect(page.getByText("You have not given me access to your schedule, sir.")).toBeVisible();
 

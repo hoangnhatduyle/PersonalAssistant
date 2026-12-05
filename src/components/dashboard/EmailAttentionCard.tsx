@@ -3,16 +3,14 @@
 import { useState } from "react";
 import { ArthurByline } from "@/components/arthur/ArthurByline";
 import { ArthurWorking } from "@/components/arthur/ArthurWorking";
-import { GlassPanel } from "@/components/ui/GlassPanel";
 import { Button } from "@/components/ui/Button";
+import { ArthurReport } from "@/components/dashboard/ArthurReport";
+import type { ReportProps } from "@/components/dashboard/report-props";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Input } from "@/components/ui/Input";
 import { MailProviderIcon } from "@/components/dashboard/MailProviderIcon";
 import { TriageBucketBadge } from "@/components/dashboard/TriageBucketBadge";
 import { EmailActionDialog, actionLabel } from "@/components/dashboard/EmailActionDialog";
-import { EMAIL_COLLAPSE_KEY } from "@/components/dashboard/collapse-keys";
-import { CollapseToggle } from "@/components/dashboard/CollapseToggle";
-import { usePersistedCollapse } from "@/hooks/usePersistedCollapse";
 import { useMailAccounts } from "@/hooks/useMailAccounts";
 import { useEmailTriage, useRunEmailTriage, useUpdateTriageItem } from "@/hooks/useEmailTriage";
 import { ApiError } from "@/lib/http/client";
@@ -36,14 +34,13 @@ function isMailProvider(value: string): value is MailProvider {
  * polls or runs on load. Each item offers its suggested next step (confirmed
  * through the prefilled create form) and a dismiss.
  */
-export function EmailAttentionCard() {
+export function EmailAttentionCard({ open, onToggle }: ReportProps) {
   const { data: stored, isLoading, isError } = useEmailTriage("open");
   const { data: accounts } = useMailAccounts();
   const runTriage = useRunEmailTriage();
   const updateItem = useUpdateTriageItem();
 
   const [panelOpen, setPanelOpen] = useState(false);
-  const [collapsed, toggleCollapsed] = usePersistedCollapse(EMAIL_COLLAPSE_KEY);
   const [chosenProvider, setChosenProvider] = useState<MailProvider | null>(null);
   const [days, setDays] = useState<number>(TRIAGE_DEFAULT_DAYS);
   const [customDays, setCustomDays] = useState("");
@@ -100,32 +97,23 @@ export function EmailAttentionCard() {
     );
   };
 
-  return (
-    <GlassPanel className="h-full flex flex-col gap-3 p-5" data-testid="email-attention-card">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <div className="flex items-center gap-2">
-          <CollapseToggle collapsed={collapsed} onToggle={toggleCollapsed} label="needs your attention" />
-          <p className="font-mono text-xs uppercase tracking-wide text-accent-teal">Needs your attention</p>
-        </div>
-        <Button
-          size="sm"
-          variant="secondary"
-          onClick={() => {
-            if (collapsed) toggleCollapsed();
-            setPanelOpen((open) => !open);
-          }}
-          aria-expanded={panelOpen}
-        >
-          Ask Arthur to check
-        </Button>
-      </div>
+  const summary = runTriage.isPending
+    ? "Checking…"
+    : isLoading
+      ? "Loading…"
+      : isError
+        ? "Could not load"
+        : items.length === 0
+          ? "No flagged emails"
+          : `${items.length} flagged ${items.length === 1 ? "email" : "emails"}`;
 
-      {collapsed ? (
-        <p className="text-sm text-text-secondary" data-testid="email-collapsed-summary">
-          {isLoading ? "Loading…" : items.length === 0 ? "No flagged emails" : `${items.length} flagged ${items.length === 1 ? "email" : "emails"}`}
-        </p>
-      ) : (
-        <>
+  return (
+    <>
+      <ArthurReport title="Needs your attention" summary={summary} open={open} onToggle={onToggle} testId="email-attention-card">
+      <Button size="sm" variant="secondary" className="self-start" onClick={() => setPanelOpen((shown) => !shown)} aria-expanded={panelOpen}>
+        Ask Arthur to check
+      </Button>
+
       {panelOpen && (
         <div className="flex flex-col gap-3 rounded-control border border-panel-border p-3" data-testid="email-triage-panel">
           {connected.length === 0 ? (
@@ -290,10 +278,9 @@ export function EmailAttentionCard() {
         </ul>
         </>
       )}
-        </>
-      )}
+      </ArthurReport>
 
       <EmailActionDialog item={actionItem} onClose={() => setActionItem(null)} />
-    </GlassPanel>
+    </>
   );
 }

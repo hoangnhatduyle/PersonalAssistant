@@ -1,6 +1,31 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/types";
-import { SPEAK_RATE_LIMIT_MAX, SPEAK_RATE_LIMIT_WINDOW_MINUTES } from "@/lib/voice/constants";
+import {
+  SPEAK_RATE_LIMIT_MAX,
+  SPEAK_RATE_LIMIT_WINDOW_MINUTES,
+  VOICE_TURN_RATE_LIMIT_MAX,
+  VOICE_TURN_RATE_LIMIT_WINDOW_MINUTES,
+} from "@/lib/voice/constants";
+
+async function countAndRecord(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+  table: "voice_speak_requests" | "voice_turn_requests",
+  max: number,
+  windowMinutes: number,
+): Promise<{ allowed: boolean }> {
+  const windowStart = new Date(Date.now() - windowMinutes * 60_000).toISOString();
+
+  const { count, error } = await supabase.from(table).select("id", { count: "exact", head: true }).eq("user_id", userId).gte("created_at", windowStart);
+  if (error) throw error;
+
+  if ((count ?? 0) >= max) return { allowed: false };
+
+  const { error: insertError } = await supabase.from(table).insert({ user_id: userId });
+  if (insertError) throw insertError;
+
+  return { allowed: true };
+}
 
 /**
  * SPEC-API-010 NC-API-SPEAK-003: per-user cap on POST /api/voice/speak.
@@ -24,25 +49,11 @@ import { SPEAK_RATE_LIMIT_MAX, SPEAK_RATE_LIMIT_WINDOW_MINUTES } from "@/lib/voi
  * checkCreateRateLimit already accepts; not upgraded to a stricter
  * primitive here for the same reason.
  */
-export async function checkSpeakRateLimit(
-  supabase: SupabaseClient<Database>,
-  userId: string,
-): Promise<{ allowed: boolean }> {
-  const windowStart = new Date(Date.now() - SPEAK_RATE_LIMIT_WINDOW_MINUTES * 60_000).toISOString();
+export function checkSpeakRateLimit(supabase: SupabaseClient<Database>, userId: string): Promise<{ allowed: boolean }> {
+  return countAndRecord(supabase, userId, "voice_speak_requests", SPEAK_RATE_LIMIT_MAX, SPEAK_RATE_LIMIT_WINDOW_MINUTES);
+}
 
-  const { count, error } = await supabase
-    .from("voice_speak_requests")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", userId)
-    .gte("created_at", windowStart);
-  if (error) throw error;
-
-  if ((count ?? 0) >= SPEAK_RATE_LIMIT_MAX) {
-    return { allowed: false };
-  }
-
-  const { error: insertError } = await supabase.from("voice_speak_requests").insert({ user_id: userId });
-  if (insertError) throw insertError;
-
-  return { allowed: true };
+/** Per-user cap on POST /api/voice (0069_voice_turn_rate_limit.sql), counted the same way. */
+export function checkVoiceTurnRateLimit(supabase: SupabaseClient<Database>, userId: string): Promise<{ allowed: boolean }> {
+  return countAndRecord(supabase, userId, "voice_turn_requests", VOICE_TURN_RATE_LIMIT_MAX, VOICE_TURN_RATE_LIMIT_WINDOW_MINUTES);
 }

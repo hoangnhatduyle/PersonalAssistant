@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen } from "@testing-library/react";
 import { renderWithProviders } from "@/test/render";
 
+const noop = () => {};
 const apiFetch = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/http/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/http/client")>()),
@@ -15,7 +16,6 @@ vi.mock("@/hooks/usePersonalizationSuggestions", () => ({
 
 import { ApiError } from "@/lib/http/client";
 import { DailyIntelligenceCard } from "@/components/dashboard/DailyIntelligenceCard";
-import { resetPersistedCollapseMemory } from "@/hooks/usePersistedCollapse";
 import { localDateKey } from "@/lib/local-date-key";
 
 const CACHE = { narrative: "Cached briefing text.", workload: { tone: "ok", message: "Light day." } };
@@ -23,20 +23,19 @@ const CACHE = { narrative: "Cached briefing text.", workload: { tone: "ok", mess
 beforeEach(() => {
   apiFetch.mockReset();
   localStorage.clear();
-  resetPersistedCollapseMemory();
   vi.useRealTimers();
 });
 
 describe("DailyIntelligenceCard cache", () => {
   it("shows a briefing cached earlier on the same local day", () => {
     localStorage.setItem("cadence.intelligence", JSON.stringify({ ...CACHE, cachedOn: localDateKey(new Date()) }));
-    renderWithProviders(<DailyIntelligenceCard />);
+    renderWithProviders(<DailyIntelligenceCard open onToggle={noop} />);
     expect(screen.getByText("Cached briefing text.")).toBeInTheDocument();
   });
 
   it("ignores a briefing cached on a previous local day", () => {
     localStorage.setItem("cadence.intelligence", JSON.stringify({ ...CACHE, cachedOn: "2000-01-01" }));
-    renderWithProviders(<DailyIntelligenceCard />);
+    renderWithProviders(<DailyIntelligenceCard open onToggle={noop} />);
     expect(screen.queryByText("Cached briefing text.")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Ask Arthur for today's briefing" })).toBeInTheDocument();
   });
@@ -46,22 +45,7 @@ describe("DailyIntelligenceCard cache", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2026, 10, 9, 23, 30));
     localStorage.setItem("cadence.intelligence", JSON.stringify({ ...CACHE, cachedOn: "2026-11-09" }));
-    renderWithProviders(<DailyIntelligenceCard />);
-    expect(screen.getByText("Cached briefing text.")).toBeInTheDocument();
-  });
-});
-
-describe("DailyIntelligenceCard collapse", () => {
-  it("collapses to a one-line summary and expands back", () => {
-    localStorage.setItem("cadence.intelligence", JSON.stringify({ ...CACHE, cachedOn: localDateKey(new Date()) }));
-    renderWithProviders(<DailyIntelligenceCard />);
-
-    fireEvent.click(screen.getByRole("button", { name: "Collapse daily intelligence" }));
-    expect(screen.queryByText("Cached briefing text.")).not.toBeInTheDocument();
-    expect(screen.getByTestId("daily-collapsed-summary")).toHaveTextContent("Generated today");
-    expect(localStorage.getItem("cadence.intelligence.collapsed")).toBe("1");
-
-    fireEvent.click(screen.getByRole("button", { name: "Expand daily intelligence" }));
+    renderWithProviders(<DailyIntelligenceCard open onToggle={noop} />);
     expect(screen.getByText("Cached briefing text.")).toBeInTheDocument();
   });
 });
@@ -70,7 +54,7 @@ describe("DailyIntelligenceCard as Arthur's report", () => {
   it("shows him working while he prepares it, then signs the result", async () => {
     let deliver: (value: unknown) => void = () => {};
     apiFetch.mockReturnValue(new Promise((resolve) => (deliver = resolve)));
-    renderWithProviders(<DailyIntelligenceCard />);
+    renderWithProviders(<DailyIntelligenceCard open onToggle={noop} />);
     expect(apiFetch).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: "Ask Arthur for today's briefing" }));
@@ -84,7 +68,7 @@ describe("DailyIntelligenceCard as Arthur's report", () => {
   it("says it has no access, and shows no earlier briefing in its place", async () => {
     apiFetch.mockRejectedValue(new ApiError("no access", 403));
     localStorage.setItem("cadence.intelligence", JSON.stringify({ ...CACHE, cachedOn: localDateKey(new Date()) }));
-    renderWithProviders(<DailyIntelligenceCard />);
+    renderWithProviders(<DailyIntelligenceCard open onToggle={noop} />);
     fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
     expect(await screen.findByText(/not given me access to your schedule/i)).toBeInTheDocument();
     expect(screen.queryByText("Cached briefing text.")).not.toBeInTheDocument();
@@ -93,8 +77,21 @@ describe("DailyIntelligenceCard as Arthur's report", () => {
 
   it("offers no Read aloud: the briefing is there to be read", () => {
     localStorage.setItem("cadence.intelligence", JSON.stringify({ ...CACHE, cachedOn: localDateKey(new Date()) }));
-    renderWithProviders(<DailyIntelligenceCard />);
+    renderWithProviders(<DailyIntelligenceCard open onToggle={noop} />);
     expect(screen.getByRole("button", { name: "Refresh" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Read aloud" })).not.toBeInTheDocument();
+  });
+});
+
+describe("DailyIntelligenceCard as a tab in Arthur's greeting", () => {
+  it("shows only its title and where it stands until opened, and asks for nothing", () => {
+    const onToggle = vi.fn();
+    renderWithProviders(<DailyIntelligenceCard open={false} onToggle={onToggle} />);
+    const tab = screen.getByRole("button", { name: /Daily Intelligence.*Not generated yet/ });
+    expect(tab).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("region", { name: "Daily Intelligence" })).not.toBeInTheDocument();
+    fireEvent.click(tab);
+    expect(onToggle).toHaveBeenCalledTimes(1);
+    expect(apiFetch).not.toHaveBeenCalled();
   });
 });

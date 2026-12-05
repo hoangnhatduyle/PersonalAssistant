@@ -43,9 +43,9 @@ const setCall = (patch: Omit<Partial<CallContextValue>, "snapshot"> & { snapshot
 
 vi.mock("@/components/assistant/RealtimeCallProvider", () => ({ useCall: () => call }));
 
-const { CallHeaderButton } = await import("../CallHeaderButton");
+const { ArthurCallButton } = await import("../ArthurCallButton");
 
-describe("CallHeaderButton", () => {
+describe("ArthurCallButton", () => {
   beforeEach(() => {
     vi.mocked(call.start).mockClear();
     vi.mocked(call.setMinimized).mockClear();
@@ -54,58 +54,63 @@ describe("CallHeaderButton", () => {
 
   describe("with no call", () => {
     it("is a phone button that starts a call from the click itself", () => {
-      render(<CallHeaderButton />);
-      fireEvent.click(screen.getByRole("button", { name: "Call the assistant" }));
+      render(<ArthurCallButton />);
+      fireEvent.click(screen.getByRole("button", { name: "Call Arthur" }));
       expect(call.start).toHaveBeenCalledTimes(1);
+    });
+
+    it("spells out Call where there is room", () => {
+      render(<ArthurCallButton labelled />);
+      expect(screen.getByRole("button", { name: "Call Arthur" }).textContent).toBe("Call");
     });
 
     it("offers a new call after one has ended", () => {
       setCall({ snapshot: { phase: "ended", endReason: "user" } });
-      render(<CallHeaderButton />);
-      expect(screen.getByRole("button", { name: "Call the assistant" })).toBeTruthy();
+      render(<ArthurCallButton />);
+      expect(screen.getByRole("button", { name: "Call Arthur" })).toBeTruthy();
     });
   });
 
   describe("during a call", () => {
     it("shows the running clock instead of the phone icon", () => {
       setCall({ inCall: true, snapshot: { phase: "live", maxSeconds: 600, secondsLeft: 535 } });
-      render(<CallHeaderButton />);
-      expect(screen.queryByRole("button", { name: "Call the assistant" })).toBeNull();
+      render(<ArthurCallButton />);
+      expect(screen.queryByRole("button", { name: "Call Arthur" })).toBeNull();
       expect(screen.getByText("1:05")).toBeTruthy();
     });
 
     it("says it is calling while connecting, and ending while hanging up", () => {
       setCall({ inCall: true, snapshot: { phase: "connecting" } });
-      const view = render(<CallHeaderButton />);
+      const view = render(<ArthurCallButton />);
       expect(screen.getByText("Calling…")).toBeTruthy();
       setCall({ inCall: true, snapshot: { phase: "ending" } });
-      view.rerender(<CallHeaderButton />);
+      view.rerender(<ArthurCallButton />);
       expect(screen.getByText("Ending…")).toBeTruthy();
     });
 
     it("minimizes the full-screen call when it is showing", () => {
       setCall({ inCall: true, minimized: false, snapshot: { phase: "live" } });
-      render(<CallHeaderButton />);
+      render(<ArthurCallButton />);
       fireEvent.click(screen.getByRole("button", { name: "Call in progress, minimize" }));
       expect(call.setMinimized).toHaveBeenCalledWith(true);
     });
 
     it("brings the call back when it is minimized", () => {
       setCall({ inCall: true, minimized: true, snapshot: { phase: "live" } });
-      render(<CallHeaderButton />);
+      render(<ArthurCallButton />);
       fireEvent.click(screen.getByRole("button", { name: "Show the call" }));
       expect(call.setMinimized).toHaveBeenCalledWith(false);
     });
 
     it("flags a change waiting for the user's confirmation", () => {
       setCall({ inCall: true, minimized: true, snapshot: { phase: "live", pending: { sessionId: "s-1", summary: "Delete the task?", requiresTap: false } } });
-      render(<CallHeaderButton />);
+      render(<ArthurCallButton />);
       expect(screen.getByText("Confirm")).toBeTruthy();
     });
 
     it("shows no confirm badge when nothing is pending", () => {
       setCall({ inCall: true, minimized: true, snapshot: { phase: "live" } });
-      render(<CallHeaderButton />);
+      render(<ArthurCallButton />);
       expect(screen.queryByText("Confirm")).toBeNull();
     });
   });

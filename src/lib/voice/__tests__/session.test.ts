@@ -77,7 +77,7 @@ describe("intakeVoiceTurn / confirmVoiceSession / declineVoiceSession", () => {
     expect(result.executed).toBe(true);
     expect(result.message).toBe("Here's what's coming up.");
     expect(transcribe).not.toHaveBeenCalled();
-    expect(runConversationTurn).toHaveBeenCalledWith(user.client, userId, "what's due soon", expect.any(String));
+    expect(runConversationTurn).toHaveBeenCalledWith(user.client, userId, "what's due soon", expect.any(String), undefined);
 
     const row = await sessionRow(result.sessionId);
     expect(row.state).toBe("Responding");
@@ -776,7 +776,7 @@ describe("intakeVoiceTurn / confirmVoiceSession / declineVoiceSession", () => {
         { sourceId: "11111111-1111-4111-8111-111111111111", title: "UC Financial Aid Page", originUrl: "https://example.edu/aid" },
       ]);
       expect(result.extractionLabel).toBe("machine_extracted");
-      expect(runConversationTurn).toHaveBeenCalledWith(user.client, userId, "when is financial aid due", expect.any(String));
+      expect(runConversationTurn).toHaveBeenCalledWith(user.client, userId, "when is financial aid due", expect.any(String), undefined);
 
       const row = await sessionRow(result.sessionId);
       expect(row.state).toBe("Responding");

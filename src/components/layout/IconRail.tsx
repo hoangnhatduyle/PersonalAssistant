@@ -16,6 +16,8 @@ type NavItem = {
 type Props = {
   /** Shown in the mobile drawer only — the header hides it below md to avoid crowding. */
   email: string;
+  /** Sits at the foot of the panel on desktop (Arthur). */
+  footer?: ReactNode;
 };
 
 // Small hand-rolled stroke icons (no icon library dependency for a handful of glyphs).
@@ -76,7 +78,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/settings", label: "Settings", icon: icons.settings },
 ];
 
-export function IconRail({ email }: Props) {
+export function IconRail({ email, footer }: Props) {
   const pathname = usePathname();
   const isStandalone = useIsStandalone();
   // The drawer is open only for the pathname it was opened on, so a route change
@@ -112,7 +114,7 @@ export function IconRail({ email }: Props) {
 
       <nav
         aria-label="Main navigation"
-        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col gap-1 overflow-y-auto border-r border-panel-border bg-bg-void-elevated p-3 transition-transform duration-200 ease-out md:static md:z-auto md:w-56 md:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col gap-1 overflow-y-auto border-r border-panel-border bg-bg-void-elevated p-3 transition-transform duration-200 ease-out md:sticky md:top-0 md:z-auto md:h-dvh md:w-60 md:shrink-0 md:translate-x-0 md:self-start lg:w-72 ${
           isMobileOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -163,6 +165,7 @@ export function IconRail({ email }: Props) {
             <span className="truncate">Start Driving Mode</span>
           </Link>
         )}
+        {footer}
       </nav>
     </>
   );

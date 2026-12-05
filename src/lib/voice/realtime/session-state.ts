@@ -2,6 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/types";
 import { loadConversationHistory, loadDraftMutation, resolveActiveConversation } from "@/lib/voice/conversation-memory";
 import { loadEntityContext, loadUserTimezone } from "@/lib/voice/intent";
+import type { PageContext } from "@/lib/assistant/page-context";
+import { describePage } from "@/lib/voice/page-line";
 import { draftForArthur, scheduleForArthur } from "@/lib/voice/access-gate";
 import { loadSchedule, toScheduleToolPayload } from "@/lib/voice/schedule-loader";
 import { SPOKEN_TEXT_STYLE, usesExternalVoice } from "@/lib/voice/realtime/external-voice";
@@ -20,6 +22,7 @@ export async function buildCallInstructions(
   now: Date = new Date(),
   /** A specific conversation to build for. Defaults to the user's active one; the eval passes its own so concurrent cases stay isolated. */
   conversationId?: string,
+  page?: PageContext | null,
 ): Promise<{ instructions: string; timezone: string; voice: string; speed: number; externalSpeech: boolean; greeting: string }> {
   const conversation = { conversationId: conversationId ?? (await resolveActiveConversation(supabase, userId, now)).conversationId };
   const persona = ARTHUR_PERSONA;
@@ -45,6 +48,7 @@ export async function buildCallInstructions(
       todaySchedule: scheduleForArthur(context.access, toScheduleToolPayload(todaySchedule)),
       draft: draftForArthur(context.access, draft),
       history,
+      pageLine: describePage(page, context),
       toneBlock: [buildToneBlock(persona), externalSpeech ? SPOKEN_TEXT_STYLE : ""].filter(Boolean).join(" "),
     }),
   };

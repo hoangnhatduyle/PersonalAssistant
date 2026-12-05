@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { setVisibleWeek } from "@/lib/assistant/page-hint";
+import { localDateKey } from "@/lib/local-date-key";
 import { useCourses } from "@/hooks/useCourses";
 import { useDeadlines } from "@/hooks/useDeadlines";
 import { useTasks } from "@/hooks/useTasks";
@@ -94,6 +96,12 @@ export function WeekGridContainer({ initialDate }: { initialDate?: string } = {}
   const [createRequest, setCreateRequest] = useState<CreateRequest | null>(null);
   // Set by an "Adjust time" button on a block; drives EventTimeDialog (the phone/keyboard way to edit).
   const [adjustEvent, setAdjustEvent] = useState<CalendarEvent | null>(null);
+
+  // So that Arthur, asked from this page, knows which week is on screen.
+  useEffect(() => {
+    setVisibleWeek(localDateKey(weekRangeFor(new Date(Date.now() + weekOffset * WEEK_MS)).start));
+    return () => setVisibleWeek(null);
+  }, [weekOffset]);
 
   const isLoading = coursesLoading || deadlinesLoading || tasksLoading || peopleLoading || appointmentsLoading;
   const selection = personFilter ?? defaultPersonFilterSelection();

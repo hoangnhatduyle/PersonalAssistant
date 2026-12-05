@@ -4,12 +4,10 @@ import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import { ArthurNoAccess } from "@/components/arthur/ArthurNoAccess";
 import { ArthurByline } from "@/components/arthur/ArthurByline";
 import { ArthurWorking } from "@/components/arthur/ArthurWorking";
-import { GlassPanel } from "@/components/ui/GlassPanel";
 import { Button } from "@/components/ui/Button";
+import { ArthurReport } from "@/components/dashboard/ArthurReport";
+import type { ReportProps } from "@/components/dashboard/report-props";
 import { useSettings } from "@/hooks/useSettings";
-import { WEEKLY_COLLAPSE_KEY } from "@/components/dashboard/collapse-keys";
-import { CollapseToggle } from "@/components/dashboard/CollapseToggle";
-import { usePersistedCollapse } from "@/hooks/usePersistedCollapse";
 import { localDateKey } from "@/lib/local-date-key";
 import { ApiError, apiFetch } from "@/lib/http/client";
 import { isWeeklyReviewReady } from "@/lib/weekly-review/ready-window";
@@ -51,22 +49,16 @@ function writeCache(review: WeeklyReviewResponse) {
 
 const subscribeNever = () => () => {};
 
-type Props = {
-  onDismiss?: () => void;
-};
-
 /**
  * Last week's results, what is still open, and next week's load, beside the
  * Daily Intelligence card. The numbers come from POST /api/weekly-review (all
  * computed in code); the same data backs the voice "get_weekly_review" tool.
  */
-export function WeeklyReviewCard({ onDismiss }: Props) {
+export function WeeklyReviewCard({ open, onToggle }: ReportProps) {
   const [generated, setGenerated] = useState<WeeklyReviewResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
   const [noAccess, setNoAccess] = useState(false);
-  const [dismissed, setDismissed] = useState(false);
-  const [collapsed, toggleCollapsed] = usePersistedCollapse(WEEKLY_COLLAPSE_KEY);
 
   const { data: settings } = useSettings();
 
@@ -100,39 +92,11 @@ export function WeeklyReviewCard({ onDismiss }: Props) {
     }
   }, []);
 
-  if (dismissed) return null;
-
+  const summary = loading ? "Preparing…" : noAccess ? "No access" : review ? "Generated today" : "Not generated yet";
 
   return (
-    <GlassPanel variant={ready ? "glow-warn" : "default"} className="h-full flex flex-col gap-4 p-5">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <div className="flex items-center gap-2">
-          <CollapseToggle collapsed={collapsed} onToggle={toggleCollapsed} label="weekly review" />
-          <p className="font-mono text-xs uppercase tracking-wide text-accent-indigo">Weekly Review</p>
-          {ready && (
-            <span className="rounded-full bg-status-warn/15 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wide text-status-warn">
-              Ready for review
-            </span>
-          )}
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            setDismissed(true);
-            onDismiss?.();
-          }}
-          className="shrink-0 font-mono text-xs text-text-secondary transition-colors hover:text-text-primary"
-          aria-label="Dismiss weekly review"
-        >
-          Dismiss
-        </button>
-      </div>
-
-      {collapsed ? (
-        <p className="text-sm text-text-secondary" data-testid="weekly-collapsed-summary">
-          {loading ? "Generating…" : review ? "Generated today" : "Not generated yet"}
-        </p>
-      ) : loading ? (
+    <ArthurReport title="Weekly Review" tone="indigo" summary={summary} badge={ready ? "Ready for review" : undefined} open={open} onToggle={onToggle} testId="weekly-report">
+      {loading ? (
         <ArthurWorking line="Looking back over your week, sir." />
       ) : noAccess ? (
         <ArthurNoAccess onRetry={generate} />
@@ -153,7 +117,7 @@ export function WeeklyReviewCard({ onDismiss }: Props) {
           </Button>
         </div>
       )}
-    </GlassPanel>
+    </ArthurReport>
   );
 }
 

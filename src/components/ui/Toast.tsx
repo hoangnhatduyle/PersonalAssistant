@@ -69,7 +69,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       {isMounted &&
         createPortal(
-          <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2">
+          <div className="fixed bottom-[var(--arthur-bar-space,1rem)] right-4 z-50 flex flex-col gap-2">
             {toasts.map((toast) => (
               <div
                 key={toast.id}

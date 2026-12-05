@@ -603,3 +603,13 @@ describe("sending a request from a button (sendUserText)", () => {
     expect(r.dc.sent).toEqual([]);
   });
 });
+
+describe("CallController and the page the user is on", () => {
+  it("names the page when starting a call", async () => {
+    const r = rig();
+    r.deps.pageQuery = () => "?page=today";
+    await r.controller.start();
+    expect(r.callsTo("/api/voice/realtime/session?page=today")).toHaveLength(1);
+    r.controller.end("user");
+  });
+});

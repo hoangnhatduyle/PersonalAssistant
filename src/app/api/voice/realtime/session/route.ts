@@ -1,6 +1,7 @@
 import OpenAI from "openai";
 import { requireAuthenticatedContext } from "@/lib/api/auth";
 import { rateLimitedResponse, serverErrorResponse, successResponse } from "@/lib/api/response";
+import { parsePageContext } from "@/lib/assistant/page-context";
 import { requireEnv } from "@/lib/env";
 import { loadUserTimezone } from "@/lib/voice/intent";
 import { loadCallBudget } from "@/lib/voice/realtime/budget";
@@ -20,7 +21,7 @@ import { buildCallInstructions } from "@/lib/voice/realtime/session-state";
  * The secret is minted BEFORE the call row is written: if minting fails, no
  * row exists to count against the day for a call that never happened.
  */
-export async function POST() {
+export async function POST(request: Request) {
   const ctx = await requireAuthenticatedContext();
   if (!("supabase" in ctx)) return ctx;
   const { supabase, user } = ctx;
@@ -34,7 +35,7 @@ export async function POST() {
     // A previous call that never reported its end (app killed) must not stay open.
     await supabase.rpc("close_open_voice_realtime_calls");
 
-    const { instructions, voice, speed, externalSpeech, greeting } = await buildCallInstructions(supabase, user.id, now);
+    const { instructions, voice, speed, externalSpeech, greeting } = await buildCallInstructions(supabase, user.id, now, undefined, parsePageContext(new URL(request.url).searchParams));
     const model = resolveModel();
     const openai = new OpenAI({ apiKey: requireEnv("OPENAI_API_KEY") });
     const secret = await openai.realtime.clientSecrets.create({

@@ -228,7 +228,7 @@ export function ConfirmationBar({ sessionId, message, origin, onSpoken, readyToL
           Listening for yes or no…
         </p>
       )}
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <span className="font-mono text-xs text-text-secondary">
           {windowStartedAt === null ? "\u00A0" : hasExpired ? "Confirmation window expired" : `Expires in ${formatCountdown(remainingMs)}`}
         </span>

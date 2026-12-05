@@ -4,17 +4,15 @@ import { useCallback, useEffect, useState } from "react";
 import { ArthurNoAccess } from "@/components/arthur/ArthurNoAccess";
 import { ArthurByline } from "@/components/arthur/ArthurByline";
 import { ArthurWorking } from "@/components/arthur/ArthurWorking";
-import { GlassPanel } from "@/components/ui/GlassPanel";
 import { Button } from "@/components/ui/Button";
+import { ArthurReport } from "@/components/dashboard/ArthurReport";
+import type { ReportProps } from "@/components/dashboard/report-props";
 import { PersonalizationSuggestionCard } from "@/components/personalization/PersonalizationSuggestionCard";
 import { useCourses } from "@/hooks/useCourses";
 import { useTasks } from "@/hooks/useTasks";
 import { usePersonalizationSuggestions } from "@/hooks/usePersonalizationSuggestions";
 import { resolveTargetTitle } from "@/lib/personalization/target-title";
 import { toneClasses } from "@/lib/status-colors";
-import { DAILY_COLLAPSE_KEY } from "@/components/dashboard/collapse-keys";
-import { CollapseToggle } from "@/components/dashboard/CollapseToggle";
-import { usePersistedCollapse } from "@/hooks/usePersistedCollapse";
 import { localDateKey } from "@/lib/local-date-key";
 import { ApiError, apiFetch } from "@/lib/http/client";
 import type { DailyIntelligenceResponse } from "@/app/api/intelligence/route";
@@ -57,19 +55,12 @@ function clearCachedIntelligence() {
   }
 }
 
-type Props = {
-  /** Lets the page re-flow its grid when this card is dismissed. */
-  onDismiss?: () => void;
-};
-
-export function DailyIntelligenceCard({ onDismiss }: Props = {}) {
+export function DailyIntelligenceCard({ open, onToggle }: ReportProps) {
   const [narrative, setNarrative] = useState<string | null>(null);
   const [workload, setWorkload] = useState<CachedIntelligence["workload"] | null>(null);
   const [loading, setLoading] = useState(false);
-  const [dismissed, setDismissed] = useState(false);
   const [error, setError] = useState(false);
   const [noAccess, setNoAccess] = useState(false);
-  const [collapsed, toggleCollapsed] = usePersistedCollapse(DAILY_COLLAPSE_KEY);
 
   const { data: suggestions, refetch: refetchSuggestions } = usePersonalizationSuggestions({ status: ["pending"] });
   const { data: courses } = useCourses();
@@ -109,36 +100,13 @@ export function DailyIntelligenceCard({ onDismiss }: Props = {}) {
     }
   }, []);
 
-  if (dismissed) return null;
-
   const pendingSuggestions = suggestions?.rows ?? [];
 
-  return (
-    <GlassPanel variant="glow-ok" className="h-full flex flex-col gap-4 p-5">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <div className="flex items-center gap-2">
-          <CollapseToggle collapsed={collapsed} onToggle={toggleCollapsed} label="daily intelligence" />
-          <p className="font-mono text-xs uppercase tracking-wide text-accent-teal">Daily Intelligence</p>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            setDismissed(true);
-            onDismiss?.();
-          }}
-          className="shrink-0 font-mono text-xs text-text-secondary transition-colors hover:text-text-primary"
-          aria-label="Dismiss intelligence"
-        >
-          Dismiss
-        </button>
-      </div>
+  const summary = loading ? "Preparing…" : noAccess ? "No access" : narrative ? "Generated today" : "Not generated yet";
 
-      {collapsed ? (
-        <p className="text-sm text-text-secondary" data-testid="daily-collapsed-summary">
-          {loading ? "Generating…" : narrative ? "Generated today" : "Not generated yet"}
-        </p>
-      ) : loading ? (
+  return (
+    <ArthurReport title="Daily Intelligence" summary={summary} open={open} onToggle={onToggle} testId="daily-report">
+      {loading ? (
         <ArthurWorking line="Preparing your briefing, sir." />
       ) : noAccess ? (
         <ArthurNoAccess onRetry={fetchIntelligence} />
@@ -197,6 +165,6 @@ export function DailyIntelligenceCard({ onDismiss }: Props = {}) {
           </Button>
         </div>
       )}
-    </GlassPanel>
+    </ArthurReport>
   );
 }

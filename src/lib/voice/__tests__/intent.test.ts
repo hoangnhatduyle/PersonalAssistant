@@ -1196,3 +1196,18 @@ describe("loadEntityContext", () => {
     expect(context.people).toHaveLength(2);
   });
 });
+
+describe("loadEntityContext study sessions", () => {
+  it("carries each session's date, so one can be told from another", async () => {
+    const admin = adminClient();
+    const { userId, client } = await createAuthenticatedUser();
+    const courseId = await createCourse(admin, userId, { name: "Course" });
+    const deadlineId = await createDeadline(admin, userId, courseId, { title: "Essay" });
+    const { error } = await admin.from("appointments").insert({ user_id: userId, deadline_id: deadlineId, title: "Study", category: "Session", date: "2026-10-05", session_status: "planned" });
+    expect(error).toBeNull();
+
+    const context = await loadEntityContext(client, userId);
+
+    expect(context.sessions).toMatchObject([{ title: "Study", deadline_id: deadlineId, date: "2026-10-05" }]);
+  });
+});

@@ -3,6 +3,7 @@ import { fireEvent, screen } from "@testing-library/react";
 import { renderWithProviders } from "@/test/render";
 import type { WeeklyReviewResponse } from "@/lib/weekly-review/types";
 
+const noop = () => {};
 const apiFetch = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/http/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/http/client")>()),
@@ -14,7 +15,6 @@ vi.mock("@/hooks/useSettings", () => ({ useSettings: () => ({ data: settings.val
 
 import { ApiError } from "@/lib/http/client";
 import { WeeklyReviewCard } from "@/components/dashboard/WeeklyReviewCard";
-import { resetPersistedCollapseMemory } from "@/hooks/usePersistedCollapse";
 
 function day(weekday: string, total: number, index: number) {
   return { dateKey: `2026-10-${12 + index}`, weekday, deadlineCount: total, taskCount: 0, sessionCount: 0, total, titles: total ? ["Thing"] : [] };
@@ -41,14 +41,13 @@ function makeReview(overrides: Partial<WeeklyReviewResponse> = {}): WeeklyReview
 beforeEach(() => {
   apiFetch.mockReset();
   localStorage.clear();
-  resetPersistedCollapseMemory();
   settings.value = { timezone: "UTC" };
   vi.useRealTimers();
 });
 
 describe("WeeklyReviewCard", () => {
   it("starts empty with a Generate button and no request", () => {
-    renderWithProviders(<WeeklyReviewCard />);
+    renderWithProviders(<WeeklyReviewCard open onToggle={noop} />);
     expect(screen.getByText(/how last week went/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Ask Arthur for the weekly review" })).toBeInTheDocument();
     expect(apiFetch).not.toHaveBeenCalled();
@@ -56,7 +55,7 @@ describe("WeeklyReviewCard", () => {
 
   it("generates a review, shows stats, narrative, next-week strip and recommendations, and caches it", async () => {
     apiFetch.mockResolvedValueOnce({ data: makeReview() });
-    renderWithProviders(<WeeklyReviewCard />);
+    renderWithProviders(<WeeklyReviewCard open onToggle={noop} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Ask Arthur for the weekly review" }));
 
@@ -81,7 +80,7 @@ describe("WeeklyReviewCard", () => {
       ],
     };
     apiFetch.mockResolvedValueOnce({ data: withEmails });
-    const { unmount } = renderWithProviders(<WeeklyReviewCard />);
+    const { unmount } = renderWithProviders(<WeeklyReviewCard open onToggle={noop} />);
     fireEvent.click(screen.getByRole("button", { name: "Ask Arthur for the weekly review" }));
 
     expect(await screen.findByText("4 unresolved emails")).toBeInTheDocument();
@@ -92,7 +91,7 @@ describe("WeeklyReviewCard", () => {
     // A review cached before this feature has no such field and must still render.
     localStorage.clear();
     apiFetch.mockResolvedValueOnce({ data: makeReview() });
-    renderWithProviders(<WeeklyReviewCard />);
+    renderWithProviders(<WeeklyReviewCard open onToggle={noop} />);
     fireEvent.click(screen.getByRole("button", { name: "Ask Arthur for the weekly review" }));
     expect(await screen.findByText("You finished 5 items last week.")).toBeInTheDocument();
     expect(screen.queryByTestId("unresolved-emails")).not.toBeInTheDocument();
@@ -102,19 +101,19 @@ describe("WeeklyReviewCard", () => {
     const today = new Date();
     const key = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
     localStorage.setItem("cadence.weeklyReview", JSON.stringify({ review: makeReview(), cachedOn: key }));
-    const { unmount } = renderWithProviders(<WeeklyReviewCard />);
+    const { unmount } = renderWithProviders(<WeeklyReviewCard open onToggle={noop} />);
     expect(screen.getByText("You finished 5 items last week.")).toBeInTheDocument();
     expect(apiFetch).not.toHaveBeenCalled();
     unmount();
 
     localStorage.setItem("cadence.weeklyReview", JSON.stringify({ review: makeReview(), cachedOn: "2020-01-01" }));
-    renderWithProviders(<WeeklyReviewCard />);
+    renderWithProviders(<WeeklyReviewCard open onToggle={noop} />);
     expect(screen.queryByText("You finished 5 items last week.")).not.toBeInTheDocument();
   });
 
   it("shows an error with Retry, then recovers", async () => {
     apiFetch.mockRejectedValueOnce(new Error("boom")).mockResolvedValueOnce({ data: makeReview() });
-    renderWithProviders(<WeeklyReviewCard />);
+    renderWithProviders(<WeeklyReviewCard open onToggle={noop} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Ask Arthur for the weekly review" }));
     expect(await screen.findByText("I could not prepare your weekly review, sir.")).toBeInTheDocument();
@@ -125,7 +124,7 @@ describe("WeeklyReviewCard", () => {
 
   it("offers no Read aloud: the review is there to be read", async () => {
     apiFetch.mockResolvedValueOnce({ data: makeReview() });
-    renderWithProviders(<WeeklyReviewCard />);
+    renderWithProviders(<WeeklyReviewCard open onToggle={noop} />);
     fireEvent.click(screen.getByRole("button", { name: "Ask Arthur for the weekly review" }));
 
     expect(await screen.findByRole("button", { name: "Refresh" })).toBeInTheDocument();
@@ -134,7 +133,7 @@ describe("WeeklyReviewCard", () => {
 
   it("says it has no access, with where to change it, instead of a failure", async () => {
     apiFetch.mockRejectedValueOnce(new ApiError("no access", 403));
-    renderWithProviders(<WeeklyReviewCard />);
+    renderWithProviders(<WeeklyReviewCard open onToggle={noop} />);
     fireEvent.click(screen.getByRole("button", { name: "Ask Arthur for the weekly review" }));
     expect(await screen.findByText(/not given me access to your schedule/i)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Change access" })).toHaveAttribute("href", "/arthur/access");
@@ -143,47 +142,27 @@ describe("WeeklyReviewCard", () => {
   it("highlights itself as ready on Sunday evening", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-10-11T20:00:00Z")); // Sunday 8pm UTC
-    renderWithProviders(<WeeklyReviewCard />);
+    renderWithProviders(<WeeklyReviewCard open onToggle={noop} />);
     expect(screen.getByText("Ready for review")).toBeInTheDocument();
   });
 
   it("does not show the ready badge midweek", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-10-14T20:00:00Z"));
-    renderWithProviders(<WeeklyReviewCard />);
+    renderWithProviders(<WeeklyReviewCard open onToggle={noop} />);
     expect(screen.queryByText("Ready for review")).not.toBeInTheDocument();
-  });
-
-  it("dismisses itself and tells the page", () => {
-    const onDismiss = vi.fn();
-    renderWithProviders(<WeeklyReviewCard onDismiss={onDismiss} />);
-    fireEvent.click(screen.getByRole("button", { name: "Dismiss weekly review" }));
-    expect(onDismiss).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText("Weekly Review")).not.toBeInTheDocument();
   });
 });
 
-describe("WeeklyReviewCard collapse", () => {
-  it("hides the result body when collapsed, keeps the header, and restores it on expand", async () => {
-    apiFetch.mockResolvedValueOnce({ data: makeReview() });
-    renderWithProviders(<WeeklyReviewCard />);
-    fireEvent.click(screen.getByRole("button", { name: "Ask Arthur for the weekly review" }));
-    expect(await screen.findByText("You finished 5 items last week.")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "Collapse weekly review" }));
-    expect(screen.queryByText("You finished 5 items last week.")).not.toBeInTheDocument();
-    expect(screen.getByText("Weekly Review")).toBeInTheDocument();
-    expect(screen.getByTestId("weekly-collapsed-summary")).toHaveTextContent("Generated today");
-    expect(localStorage.getItem("cadence.weeklyReview.collapsed")).toBe("1");
-
-    fireEvent.click(screen.getByRole("button", { name: "Expand weekly review" }));
-    expect(screen.getByText("You finished 5 items last week.")).toBeInTheDocument();
-  });
-
-  it("starts collapsed when the choice was remembered", () => {
-    localStorage.setItem("cadence.weeklyReview.collapsed", "1");
-    renderWithProviders(<WeeklyReviewCard />);
-    expect(screen.getByTestId("weekly-collapsed-summary")).toHaveTextContent("Not generated yet");
-    expect(screen.queryByRole("button", { name: "Ask Arthur for the weekly review" })).not.toBeInTheDocument();
+describe("WeeklyReviewCard as a tab in Arthur's greeting", () => {
+  it("shows only its title and where it stands until opened, and asks for nothing", () => {
+    const onToggle = vi.fn();
+    renderWithProviders(<WeeklyReviewCard open={false} onToggle={onToggle} />);
+    const tab = screen.getByRole("button", { name: /Weekly Review.*Not generated yet/ });
+    expect(tab).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("region", { name: "Weekly Review" })).not.toBeInTheDocument();
+    fireEvent.click(tab);
+    expect(onToggle).toHaveBeenCalledTimes(1);
+    expect(apiFetch).not.toHaveBeenCalled();
   });
 });

@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { currentPageQuery } from "@/lib/assistant/page-hint";
 import { apiFetch } from "@/lib/http/client";
 import {
   appointmentKeys,
@@ -56,14 +57,14 @@ export function useVoiceTurn() {
     mutationFn: async (input: VoiceTurnClientInput) => {
       if ("audio" in input) {
         return (
-          await apiFetch<VoiceTurnResult>("/api/voice", {
+          await apiFetch<VoiceTurnResult>(`/api/voice${currentPageQuery()}`, {
             method: "POST",
             body: input.audio,
             headers: { "Content-Type": input.mimetype },
           })
         ).data;
       }
-      return (await apiFetch<VoiceTurnResult>("/api/voice", { method: "POST", body: { transcript: input.transcript } })).data;
+      return (await apiFetch<VoiceTurnResult>(`/api/voice${currentPageQuery()}`, { method: "POST", body: { transcript: input.transcript } })).data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: mailKeys.triage() });

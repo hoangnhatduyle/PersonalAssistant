@@ -48,6 +48,8 @@ import { ASSISTANT_IDENTITY } from "@/lib/brand";
 import { PUSH_TO_TALK_BUTLER_MANNER } from "@/lib/voice/push-to-talk-manner";
 import { runAboutLookup } from "@/lib/voice/about-lookup";
 import { ABOUT_CATEGORIES } from "@/lib/about/constants";
+import type { PageContext } from "@/lib/assistant/page-context";
+import { describePage } from "@/lib/voice/page-line";
 import { canRead } from "@/lib/assistant/access";
 import { aboutResultForArthur, draftForArthur, refuseTool, scheduleForArthur } from "@/lib/voice/access-gate";
 
@@ -88,7 +90,7 @@ export interface ConversationMutationProposal {
 export type ConversationTurnOutcome = ConversationAnswer | ConversationMutationProposal;
 
 export interface RunConversationTurnFn {
-  (supabase: SupabaseClient<Database>, userId: string, transcript: string, conversationId: string): Promise<ConversationTurnOutcome>;
+  (supabase: SupabaseClient<Database>, userId: string, transcript: string, conversationId: string, page?: PageContext | null): Promise<ConversationTurnOutcome>;
 }
 
 // A technical loop-iteration cap, distinct from the removed confidence-bar
@@ -595,7 +597,7 @@ const FINALIZING_TOOL_NAMES = new Set<ToolName>(["respond_to_user", "propose_mut
  * or a mutation's target id without needing fresh context re-stated every
  * turn or a second model round-trip to get it.
  */
-export const runConversationTurn: RunConversationTurnFn = async (supabase, userId, transcript, conversationId) => {
+export const runConversationTurn: RunConversationTurnFn = async (supabase, userId, transcript, conversationId, page) => {
   const now = new Date();
   const [history, timezone, context, todaySchedule, draft] = await Promise.all([
     loadConversationHistory(supabase, userId, conversationId),
@@ -607,7 +609,7 @@ export const runConversationTurn: RunConversationTurnFn = async (supabase, userI
 
   const instructions = `${CONVERSATION_SYSTEM_PROMPT}\n\n${PUSH_TO_TALK_BUTLER_MANNER}`;
   const input: OpenAI.Responses.ResponseInputItem[] = [
-    { role: "developer", content: buildTurnContext(now, timezone, context, scheduleForArthur(context.access, toScheduleToolPayload(todaySchedule)), draftForArthur(context.access, draft)) },
+    { role: "developer", content: buildTurnContext(now, timezone, context, scheduleForArthur(context.access, toScheduleToolPayload(todaySchedule)), draftForArthur(context.access, draft)) + describePage(page, context) },
     ...history.map((turn): OpenAI.Responses.EasyInputMessage => ({ role: turn.role, content: turn.content })),
     { role: "user", content: transcript },
   ];

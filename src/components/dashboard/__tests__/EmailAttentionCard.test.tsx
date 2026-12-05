@@ -18,7 +18,6 @@ vi.mock("@/components/dashboard/EmailActionDialog", () => ({
 
 import { ApiError } from "@/lib/http/client";
 import { EmailAttentionCard } from "@/components/dashboard/EmailAttentionCard";
-import { resetPersistedCollapseMemory } from "@/hooks/usePersistedCollapse";
 
 function item(id: string, overrides: Partial<TriageItem> = {}): TriageItem {
   return {
@@ -60,15 +59,14 @@ function setup({ items = [], accounts = [{ provider: "google", provider_email: "
 beforeEach(() => {
   apiFetch.mockReset();
   localStorage.clear();
-  resetPersistedCollapseMemory();
 });
 
 describe("EmailAttentionCard", () => {
-  it("starts as a title and a small Ask Arthur to check button, with no mailbox request and no run", async () => {
+  it("opened, offers a small Ask Arthur to check button, with no mailbox request and no run", async () => {
     setup();
-    renderWithProviders(<EmailAttentionCard />);
+    renderWithProviders(<EmailAttentionCard open onToggle={() => {}} />);
 
-    expect(await screen.findByText(/no flagged emails/i)).toBeInTheDocument();
+    expect(await screen.findByText(/no flagged emails, sir/i)).toBeInTheDocument();
     expect(screen.getByText("Needs your attention")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Ask Arthur to check" })).toBeInTheDocument();
     expect(apiFetch.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
@@ -83,7 +81,7 @@ describe("EmailAttentionCard", () => {
         item("done", { status: "acted" }),
       ],
     });
-    renderWithProviders(<EmailAttentionCard />);
+    renderWithProviders(<EmailAttentionCard open onToggle={() => {}} />);
 
     const rows = await screen.findAllByRole("listitem");
     expect(rows).toHaveLength(2);
@@ -98,7 +96,7 @@ describe("EmailAttentionCard", () => {
 
   it("offers each item's suggested action, an Open link, and dismisses an item", async () => {
     setup({ items: [item("a", { suggestedAction: { kind: "task", title: "Sign the lease" } })] });
-    renderWithProviders(<EmailAttentionCard />);
+    renderWithProviders(<EmailAttentionCard open onToggle={() => {}} />);
 
     fireEvent.click(await screen.findByRole("button", { name: "Add task" }));
     expect(screen.getByTestId("action-dialog")).toHaveTextContent("Sign the lease");
@@ -126,7 +124,7 @@ describe("EmailAttentionCard", () => {
         },
       }),
     });
-    renderWithProviders(<EmailAttentionCard />);
+    renderWithProviders(<EmailAttentionCard open onToggle={() => {}} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Ask Arthur to check" }));
     fireEvent.click(await screen.findByRole("button", { name: /Outlook/ }));
@@ -141,7 +139,7 @@ describe("EmailAttentionCard", () => {
 
   it("accepts a preset range and a custom number of days, and blocks an out-of-range custom value", async () => {
     setup();
-    renderWithProviders(<EmailAttentionCard />);
+    renderWithProviders(<EmailAttentionCard open onToggle={() => {}} />);
     fireEvent.click(screen.getByRole("button", { name: "Ask Arthur to check" }));
 
     fireEvent.click(await screen.findByRole("button", { name: "3d" }));
@@ -162,14 +160,14 @@ describe("EmailAttentionCard", () => {
 
   it("offers only connected accounts, and says to connect one when there are none", async () => {
     setup({ accounts: [{ provider: "microsoft", provider_email: "me@outlook.com" }] });
-    const { unmount } = renderWithProviders(<EmailAttentionCard />);
+    const { unmount } = renderWithProviders(<EmailAttentionCard open onToggle={() => {}} />);
     fireEvent.click(screen.getByRole("button", { name: "Ask Arthur to check" }));
     expect(await screen.findByRole("button", { name: /Outlook/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Gmail/ })).not.toBeInTheDocument();
     unmount();
 
     setup({ accounts: [] });
-    renderWithProviders(<EmailAttentionCard />);
+    renderWithProviders(<EmailAttentionCard open onToggle={() => {}} />);
     fireEvent.click(screen.getByRole("button", { name: "Ask Arthur to check" }));
     expect(await screen.findByText(/connect gmail or outlook in the mail card first/i)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Run" })).not.toBeInTheDocument();
@@ -177,7 +175,7 @@ describe("EmailAttentionCard", () => {
 
   it("shows a Reconnect link when the token expired", async () => {
     setup({ run: async () => ({ data: { connected: true, needsReauth: true, items: [], stats: null } }) });
-    renderWithProviders(<EmailAttentionCard />);
+    renderWithProviders(<EmailAttentionCard open onToggle={() => {}} />);
     fireEvent.click(screen.getByRole("button", { name: "Ask Arthur to check" }));
     fireEvent.click(await screen.findByRole("button", { name: "Run" }));
 
@@ -191,7 +189,7 @@ describe("EmailAttentionCard", () => {
         throw new ApiError("Too many email checks. Try again later.", 429);
       },
     });
-    const { unmount } = renderWithProviders(<EmailAttentionCard />);
+    const { unmount } = renderWithProviders(<EmailAttentionCard open onToggle={() => {}} />);
     fireEvent.click(screen.getByRole("button", { name: "Ask Arthur to check" }));
     fireEvent.click(await screen.findByRole("button", { name: "Run" }));
     expect(await screen.findByRole("status")).toHaveTextContent(/checked email a lot recently/i);
@@ -202,35 +200,18 @@ describe("EmailAttentionCard", () => {
         throw new ApiError("Internal server error", 500);
       },
     });
-    renderWithProviders(<EmailAttentionCard />);
+    renderWithProviders(<EmailAttentionCard open onToggle={() => {}} />);
     fireEvent.click(screen.getByRole("button", { name: "Ask Arthur to check" }));
     fireEvent.click(await screen.findByRole("button", { name: "Run" }));
     expect(await screen.findByRole("status")).toHaveTextContent(/could not check your email/i);
   });
 });
 
-describe("EmailAttentionCard collapse", () => {
-  it("collapses the list to a count, remembers it, and expands again", async () => {
+describe("EmailAttentionCard as a tab in Arthur's greeting", () => {
+  it("counts the flagged mail on the tab without showing it", async () => {
     setup({ items: [item("a"), item("b")] });
-    renderWithProviders(<EmailAttentionCard />);
-    expect(await screen.findByText("Subject a")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "Collapse needs your attention" }));
+    renderWithProviders(<EmailAttentionCard open={false} onToggle={() => {}} />);
+    expect(await screen.findByRole("button", { name: /Needs your attention.*2 flagged emails/ })).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByText("Subject a")).not.toBeInTheDocument();
-    expect(screen.getByTestId("email-collapsed-summary")).toHaveTextContent("2 flagged emails");
-    expect(localStorage.getItem("cadence.emailAttention.collapsed")).toBe("1");
-
-    fireEvent.click(screen.getByRole("button", { name: "Expand needs your attention" }));
-    expect(screen.getByText("Subject a")).toBeInTheDocument();
-  });
-
-  it("expands when Check email is clicked so the run panel is visible", async () => {
-    localStorage.setItem("cadence.emailAttention.collapsed", "1");
-    setup({ items: [item("a")] });
-    renderWithProviders(<EmailAttentionCard />);
-
-    fireEvent.click(screen.getByRole("button", { name: "Ask Arthur to check" }));
-    expect(await screen.findByTestId("email-triage-panel")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Collapse needs your attention" })).toBeInTheDocument();
   });
 });

@@ -54,6 +54,8 @@ export interface CallSnapshot {
 }
 
 export interface CallControllerDeps {
+  /** Which page the user is on, as a query string (assistant/page-hint.ts); read at each request. */
+  pageQuery?: () => string;
   fetch: typeof fetch;
   getUserMedia: (constraints: MediaStreamConstraints) => Promise<MediaStream>;
   createPeerConnection: () => RTCPeerConnection;
@@ -213,7 +215,7 @@ export class CallController {
     try {
       // Mic first, so a refused permission never starts (or bills) a call.
       this.stream = await micRequest;
-      const session = await this.postJson<SessionResponse>("/api/voice/realtime/session", {});
+      const session = await this.postJson<SessionResponse>(`/api/voice/realtime/session${this.deps.pageQuery?.() ?? ""}`, {});
       this.callId = session.callId;
       this.update({ maxSeconds: session.maxSeconds, secondsLeft: session.maxSeconds });
       if (session.externalSpeech) {
@@ -570,7 +572,7 @@ export class CallController {
 
   private async refreshContext(): Promise<void> {
     try {
-      const response = await this.deps.fetch("/api/voice/realtime/context");
+      const response = await this.deps.fetch(`/api/voice/realtime/context${this.deps.pageQuery?.() ?? ""}`);
       const body = (await response.json()) as { success: boolean; data: { instructions: string } | null };
       if (response.ok && body.success && body.data) this.send({ type: "session.update", session: { type: "realtime", instructions: body.data.instructions } });
     } catch {

@@ -13,6 +13,7 @@ import { formatCascadeDisclosure, previewCourseDeleteCascade } from "@/lib/voice
 import { executePendingMutation, type MutationExecutionResult, type PendingMutation } from "@/lib/voice/mutations";
 import type { KnowledgeCitation } from "@/lib/knowledge/retrieval";
 import { loadQueuedSteps, resolveActiveConversation, setDraftMutation, setQueuedSteps } from "@/lib/voice/conversation-memory";
+import type { PageContext } from "@/lib/assistant/page-context";
 import { loadArthurAccess } from "@/lib/assistant/access-server";
 import { mayProposeAll, NO_ACCESS_CHANGE_MESSAGE } from "@/lib/voice/access-gate";
 import { runConversationTurn, type ConversationTurnOutcome, type RunConversationTurnFn } from "@/lib/voice/conversation-core";
@@ -31,6 +32,8 @@ export interface VoiceTurnDeps {
   transcribe: TranscribeFn;
   /** Defaults to src/lib/voice/conversation-core.ts's runConversationTurn when omitted. */
   runConversationTurn?: RunConversationTurnFn;
+  /** The page the user was on when they asked (assistant/page-context.ts). */
+  page?: PageContext | null;
 }
 
 export type VoiceTurnInput = { audio: Buffer; mimetype?: string } | { transcript: string };
@@ -220,7 +223,7 @@ export async function intakeVoiceTurn(
     // the nested closure below, since it can't prove nothing reassigns it
     // before the closure runs (it doesn't).
     const activeConversationId = conversationId!;
-    outcome = await (deps.runConversationTurn ?? runConversationTurn)(supabase, userId, spoken, activeConversationId);
+    outcome = await (deps.runConversationTurn ?? runConversationTurn)(supabase, userId, spoken, activeConversationId, deps.page);
   } catch (error) {
     // Previously discarded entirely -- a failed turn left resolved_intent/
     // confidence_score both NULL with no way to tell why from the DB.

@@ -12,20 +12,21 @@ const PhoneIcon = ({ className }: { className?: string }) => (
 );
 
 const BUTTON_CLASS =
-  "flex h-9 items-center justify-center gap-2 rounded-control border border-panel-border bg-panel text-accent-indigo transition-colors hover:border-panel-border-hover disabled:cursor-not-allowed disabled:opacity-50";
+  "flex h-11 shrink-0 items-center justify-center gap-2 rounded-full border border-panel-border bg-panel text-accent-teal transition-colors hover:border-accent-teal/60 disabled:cursor-not-allowed disabled:opacity-50";
 
 /**
- * The header's way into a voice call from any page. Idle, it is a phone icon that starts one; during a
+ * The bar's way into a voice call from any page. Idle, it is a phone button that starts one; during a
  * call it becomes a live pill (a pulsing dot and the running clock) that brings the call screen back,
- * with a badge when the assistant is waiting on a change you have to confirm.
+ * with a badge when Arthur is waiting on a change you have to confirm.
  */
-export function CallHeaderButton() {
+export function ArthurCallButton({ labelled = false }: { /** A wide "Call" button, for the left panel's card. */ labelled?: boolean } = {}) {
   const { snapshot, start, setMinimized, inCall, minimized } = useCall();
 
   if (!inCall) {
     return (
-      <button type="button" onClick={start} aria-label="Call the assistant" title="Call the assistant" className={`${BUTTON_CLASS} w-9`}>
-        <PhoneIcon className="h-4 w-4" />
+      <button type="button" onClick={start} aria-label="Call Arthur" title="Call Arthur" className={`${BUTTON_CLASS} ${labelled ? "flex-1 text-sm" : "w-11"}`}>
+        <PhoneIcon className={labelled ? "h-4 w-4" : "h-5 w-5"} />
+        {labelled ? "Call" : null}
       </button>
     );
   }

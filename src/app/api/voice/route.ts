@@ -1,7 +1,9 @@
 import { requireAuthenticatedContext } from "@/lib/api/auth";
 import { intakeVoiceTurn } from "@/lib/voice/session";
 import { transcribeAudio } from "@/lib/voice/deepgram";
-import { successResponse, validationErrorResponse, serverErrorResponse } from "@/lib/api/response";
+import { checkVoiceTurnRateLimit } from "@/lib/voice/rate-limit";
+import { parsePageContext } from "@/lib/assistant/page-context";
+import { successResponse, validationErrorResponse, serverErrorResponse, rateLimitedResponse } from "@/lib/api/response";
 
 /**
  * POST /api/voice — SPEC-VOICE-005/SPEC-API-005 AC-3: intake one
@@ -31,8 +33,13 @@ export async function POST(request: Request) {
   }
 
   try {
+    const { allowed } = await checkVoiceTurnRateLimit(supabase, user.id);
+    if (!allowed) return rateLimitedResponse();
+
     const turn = await intakeVoiceTurn(supabase, user.id, input, {
       transcribe: transcribeAudio,
+      // A query parameter, since an audio turn's body is the raw recording.
+      page: parsePageContext(new URL(request.url).searchParams),
     });
     return successResponse(turn, { status: 201 });
   } catch (error) {

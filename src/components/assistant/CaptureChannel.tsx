@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { FormEvent } from "react";
+import { useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
+import type { FormEvent, ReactNode, Ref } from "react";
 import { GlassPanel } from "@/components/ui/GlassPanel";
 import { Button } from "@/components/ui/Button";
 import { Textarea } from "@/components/ui/Textarea";
@@ -11,6 +11,7 @@ import { AssistantResponse } from "@/components/assistant/AssistantResponse";
 import { ConfirmationBar } from "@/components/assistant/ConfirmationBar";
 import { useVoiceCapture, type VoiceTurnOrigin } from "@/components/assistant/VoiceCaptureProvider";
 import { useIsInCall } from "@/components/assistant/RealtimeCallProvider";
+import { ApiError } from "@/lib/http/client";
 import { useVoiceTurn, type VoiceTurnClientInput } from "@/hooks/useVoiceTurn";
 import { useSpeakVoiceResponse } from "@/hooks/useSpeakVoiceResponse";
 import { useResetVoiceConversation } from "@/hooks/useResetVoiceConversation";
@@ -25,8 +26,25 @@ import { useReviewSuggestionsAloud } from "@/hooks/useReviewSuggestionsAloud";
 type LocalStatus = "idle" | "listening" | "transcribing";
 type MicVisualState = LocalStatus | "speaking";
 
+/** What Arthur's bar and sheet may ask of the channel they hold. */
+export interface CaptureChannelHandle {
+  /** Starts listening, or finishes if already listening. Call straight from a tap (iOS audio). */
+  toggleMic: () => void;
+  /** Sends a typed request, as if written in the box. Ignored while a turn is in progress. */
+  ask: (text: string) => void;
+  /** Drops any recording and silences any reply: the sheet is being put away. */
+  dismiss: () => void;
+}
+
 type Props = {
+  ref?: Ref<CaptureChannelHandle>;
   compact?: boolean;
+  /** The left panel's narrow column: the reply above, the box, Send and mic along the foot. */
+  panel?: boolean;
+  /** Shown under the latest reply in the panel layout, until a change is waiting for an answer. */
+  intro?: ReactNode;
+  /** Extra buttons beside the mic in the panel layout (the call button). */
+  actions?: ReactNode;
   /** Driving Mode's oversized mic — bigger touch target and text, same behavior. Mutually exclusive with `compact`. */
   large?: boolean;
 };
@@ -91,11 +109,11 @@ async function describeMicrophoneAccessError(): Promise<string> {
  * Tap-to-talk (auto-stops on silence — see useAutoStopRecorder) and a
  * text-fallback input both post through the same useVoiceTurn() call — the
  * server can't tell them apart and doesn't need to. `compact` is used
- * inside CaptureQuickAction's header dialog, sharing this same
- * VoiceCaptureProvider context so an in-flight turn survives navigating
- * away from and back to /assistant.
+ * inside Arthur's sheet (components/arthur/ArthurSheet.tsx), sharing this
+ * same VoiceCaptureProvider context so a waiting change survives the sheet
+ * being closed and reopened.
  */
-export function CaptureChannel({ compact = false, large = false }: Props) {
+export function CaptureChannel({ ref, compact = false, large = false, panel = false, intro, actions }: Props) {
   const { state, applyTurnResult } = useVoiceCapture();
   const { showToast } = useToast();
   const voiceTurn = useVoiceTurn();
@@ -237,8 +255,9 @@ export function CaptureChannel({ compact = false, large = false }: Props) {
             void speakAndMaybeResume(result.message, result.needsFollowUp === true);
           }
         }
-      } catch {
-        showToast("Could not process that — try again", "error");
+      } catch (error) {
+        const tooMany = error instanceof ApiError && error.status === 429;
+        showToast(tooMany ? "That is a lot of requests, sir. Give me a few minutes." : "Could not process that — try again", "error");
       } finally {
         setLocalStatus("idle");
         if (isThinking && !deferThinkingSoundStop) stopThinkingSound();
@@ -302,16 +321,27 @@ export function CaptureChannel({ compact = false, large = false }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
 
+  // The recorder keeps the callback it started with. A recording begun the instant the sheet
+  // opens would otherwise be submitted with the settings as they were before they loaded.
+  const submitTurnRef = useRef(submitTurn);
+  useEffect(() => {
+    submitTurnRef.current = submitTurn;
+  });
+
   const {
     status: recorderStatus,
     start: startRecording,
     stop: stopRecording,
     cancel: cancelRecording,
   } = useAutoStopRecorder((blob) => {
-    void submitTurn({ audio: blob, mimetype: blob.type || "audio/webm" }, "voice");
+    void submitTurnRef.current({ audio: blob, mimetype: blob.type || "audio/webm" }, "voice");
   });
   useEffect(() => {
     startRecordingRef.current = startRecording;
+    // A reply still being spoken when this channel goes away must not reopen the mic.
+    return () => {
+      startRecordingRef.current = async () => {};
+    };
   }, [startRecording]);
 
   // A call takes over the microphone and speaker: drop any recording or reply in progress the moment one starts.
@@ -357,6 +387,20 @@ export function CaptureChannel({ compact = false, large = false }: Props) {
 
   const isRecording = recorderStatus === "listening";
   const isBusy = localStatus !== "idle" || isRecording;
+
+  useImperativeHandle(ref, () => ({
+    toggleMic: () => {
+      if (localStatus !== "transcribing" && !inCall) void handleMicClick();
+    },
+    ask: (text) => {
+      if (!isBusy && !inCall) void submitTurn({ transcript: text }, "text");
+    },
+    dismiss: () => {
+      cancelRecording();
+      stopPlayback();
+      stopThinkingSound();
+    },
+  }));
   const displayStatus: LocalStatus = isRecording ? "listening" : localStatus;
   // Reads speakResponse.isPending (already owned by this component, see
   // above) purely as an additional derived value -- no new data flow or
@@ -364,85 +408,93 @@ export function CaptureChannel({ compact = false, large = false }: Props) {
   // onReplay contract (SPEC-API-010 gating stays exactly as-is).
   const micVisualState: MicVisualState = isRecording ? "listening" : speakResponse.isPending ? "speaking" : localStatus;
 
-  return (
-    <GlassPanel
-      variant={compact ? "default" : "raised"}
-      className={`flex flex-col gap-4 ${compact ? "p-4" : large ? "p-8" : "p-6"}`}
+  const micButton = (
+    <button
+      type="button"
+      aria-pressed={isRecording}
+      aria-label="Tap to talk"
+      disabled={localStatus === "transcribing" || inCall}
+      onClick={handleMicClick}
+      className={`relative flex items-center justify-center rounded-full border transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${large ? "h-28 w-28" : panel ? "h-11 w-11 shrink-0" : "h-16 w-16"} ${MIC_STATE_CLASSES[micVisualState]}`}
     >
-      <div className="flex flex-col items-center gap-3 py-2">
-        <div className="relative flex items-center gap-2">
-          <button
-            type="button"
-            aria-pressed={isRecording}
-            aria-label="Tap to talk"
-            disabled={localStatus === "transcribing" || inCall}
-            onClick={handleMicClick}
-            className={`relative flex items-center justify-center rounded-full border transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${large ? "h-28 w-28" : "h-16 w-16"} ${MIC_STATE_CLASSES[micVisualState]}`}
-          >
-            {micVisualState === "transcribing" && (
-              <span
-                aria-hidden="true"
-                className="animate-mic-transcribing-ring absolute inset-1 rounded-full border-2 border-transparent border-t-accent-indigo"
-              />
-            )}
-            <MicIcon className={large ? "h-12 w-12" : "h-6 w-6"} />
-          </button>
-          <button
-            type="button"
-            aria-label="New conversation"
-            title="New conversation"
-            disabled={resetConversation.isPending}
-            onClick={() => resetConversation.mutate()}
-            className={`flex items-center justify-center rounded-full border border-panel-border text-text-secondary transition-colors hover:border-accent-indigo/50 hover:text-accent-indigo disabled:cursor-not-allowed disabled:opacity-50 ${large ? "h-11 w-11" : "h-8 w-8"}`}
-          >
-            <NewConversationIcon />
-          </button>
-          {(isRecording || speakResponse.isPending) && (
-            <button
-              type="button"
-              aria-label="Stop"
-              title="Stop"
-              onClick={handleStopClick}
-              className={`flex items-center justify-center rounded-full border border-status-urgent/50 bg-status-urgent/10 text-status-urgent transition-colors hover:bg-status-urgent/20 ${large ? "h-11 w-11" : "h-8 w-8"}`}
-            >
-              <StopIcon />
-            </button>
-          )}
-        </div>
-        <p className={large ? "text-lg text-text-secondary" : "text-xs text-text-secondary"}>
-          {isRecording ? "Tap to stop" : "Tap to talk"}
-          {handsFree && " · Hands-free on"}
-        </p>
-        {displayStatus !== "idle" && <TranscriptBubble status={displayStatus} />}
-      </div>
-
-      <form onSubmit={handleTextSubmit} className="flex flex-col gap-2">
-        <Textarea
-          value={textInput}
-          onChange={(event) => setTextInput(event.target.value)}
-          onKeyDown={(event) => {
-            if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
-              event.preventDefault();
-              event.currentTarget.form?.requestSubmit();
-            }
-          }}
-          placeholder="Or type a request…"
-          disabled={isBusy}
-          aria-label="Text fallback for voice capture"
-          rows={compact ? 3 : 5}
-          className={`min-h-24 w-full resize-y ${large ? "text-lg" : ""}`}
+      {micVisualState === "transcribing" && (
+        <span
+          aria-hidden="true"
+          className="animate-mic-transcribing-ring absolute inset-1 rounded-full border-2 border-transparent border-t-accent-indigo"
         />
-        <Button
-          type="submit"
-          size={large ? "md" : "sm"}
-          variant="secondary"
-          disabled={isBusy || textInput.trim().length === 0}
-          className={`w-full ${large ? "py-5 text-xl" : "py-3 text-base"}`}
-        >
-          Send
-        </Button>
-      </form>
+      )}
+      <MicIcon className={large ? "h-12 w-12" : panel ? "h-5 w-5" : "h-6 w-6"} />
+    </button>
+  );
 
+  const resetButton = (
+    <button
+      type="button"
+      aria-label="New conversation"
+      title="New conversation"
+      disabled={resetConversation.isPending}
+      onClick={() => resetConversation.mutate()}
+      className={`flex items-center justify-center rounded-full border border-panel-border text-text-secondary transition-colors hover:border-accent-indigo/50 hover:text-accent-indigo disabled:cursor-not-allowed disabled:opacity-50 ${large ? "h-11 w-11" : "h-8 w-8"}`}
+    >
+      <NewConversationIcon />
+    </button>
+  );
+
+  const stopButton = (isRecording || speakResponse.isPending) && (
+    <button
+      type="button"
+      aria-label="Stop"
+      title="Stop"
+      onClick={handleStopClick}
+      className={`flex items-center justify-center rounded-full border border-status-urgent/50 bg-status-urgent/10 text-status-urgent transition-colors hover:bg-status-urgent/20 ${large ? "h-11 w-11" : "h-8 w-8"}`}
+    >
+      <StopIcon />
+    </button>
+  );
+
+  const sendButton = (
+    <Button
+      type="submit"
+      size={large ? "md" : "sm"}
+      variant="secondary"
+      disabled={isBusy || textInput.trim().length === 0}
+      className={panel ? "h-11 flex-1 rounded-full" : `w-full ${large ? "py-5 text-xl" : "py-3 text-base"}`}
+    >
+      Send
+    </Button>
+  );
+
+  const textForm = (
+    <form onSubmit={handleTextSubmit} className="flex flex-col gap-2">
+      <Textarea
+        value={textInput}
+        onChange={(event) => setTextInput(event.target.value)}
+        onKeyDown={(event) => {
+          if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+            event.preventDefault();
+            event.currentTarget.form?.requestSubmit();
+          }
+        }}
+        placeholder={panel ? "Type to Arthur" : "Or type a request…"}
+        disabled={isBusy}
+        aria-label="Text fallback for voice capture"
+        rows={panel ? 2 : compact ? 3 : 5}
+        className={`w-full ${panel ? "resize-none" : "min-h-24 resize-y"} ${large ? "text-lg" : ""}`}
+      />
+      {panel ? (
+        <div className="flex items-center gap-2">
+          {sendButton}
+          {micButton}
+          {actions}
+        </div>
+      ) : (
+        sendButton
+      )}
+    </form>
+  );
+
+  const results = (
+    <>
       {state.status === "awaiting-confirmation" && (
         <ConfirmationBar
           // A chain-minted next step (Workstream C) never leaves
@@ -468,6 +520,54 @@ export function CaptureChannel({ compact = false, large = false }: Props) {
           onReplay={state.origin === "voice" ? () => speakResponse.speak(state.message) : undefined}
         />
       )}
+    </>
+  );
+
+  if (panel) {
+    return (
+      <div className="flex min-h-0 flex-1 flex-col gap-2">
+        <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
+          {results}
+          {displayStatus !== "idle" && <TranscriptBubble status={displayStatus} />}
+          {/* After the reply, so a short window shows what he said first. */}
+          {state.status !== "awaiting-confirmation" && intro}
+        </div>
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs text-text-secondary">
+            {isRecording ? "Tap the mic to stop" : ""}
+            {handsFree && !isRecording ? "Hands-free on" : ""}
+          </p>
+          <div className="flex gap-2">
+            {resetButton}
+            {stopButton}
+          </div>
+        </div>
+        {textForm}
+      </div>
+    );
+  }
+
+  return (
+    <GlassPanel
+      variant={compact ? "default" : "raised"}
+      className={`flex flex-col gap-4 ${compact ? "p-4" : large ? "p-8" : "p-6"}`}
+    >
+      <div className="flex flex-col items-center gap-3 py-2">
+        <div className="relative flex items-center gap-2">
+          {micButton}
+          {resetButton}
+          {stopButton}
+        </div>
+        <p className={large ? "text-lg text-text-secondary" : "text-xs text-text-secondary"}>
+          {isRecording ? "Tap to stop" : "Tap to talk"}
+          {handsFree && " · Hands-free on"}
+        </p>
+        {displayStatus !== "idle" && <TranscriptBubble status={displayStatus} />}
+      </div>
+
+      {textForm}
+
+      {results}
     </GlassPanel>
   );
 }

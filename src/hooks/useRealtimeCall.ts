@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { currentPageQuery } from "@/lib/assistant/page-hint";
 import { invalidateAfterMutation } from "@/hooks/useVoiceTurn";
 import { SILENT_WAV, unlockAudioPlayback } from "@/lib/voice/play-audio";
 import { CallController, type CallControllerDeps, type CallSnapshot } from "@/lib/voice/realtime/call-controller";
@@ -37,6 +38,7 @@ function browserDeps(): CallControllerDeps {
     createSpeaker: speech.createSpeaker,
     requestWakeLock: async () => ("wakeLock" in navigator ? await navigator.wakeLock.request("screen") : null),
     sendBeacon: (url, data) => navigator.sendBeacon(url, data),
+    pageQuery: currentPageQuery,
   };
 }
 

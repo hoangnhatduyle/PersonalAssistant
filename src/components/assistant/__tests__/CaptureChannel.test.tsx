@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { MIC_ARM_SETTLE_MS } from "@/lib/voice/constants";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -89,13 +90,13 @@ vi.mock("@/hooks/usePersonalizationSuggestions", () => ({ usePersonalizationSugg
 vi.mock("@/hooks/useReviewSuggestionsAloud", () => ({ useReviewSuggestionsAloud: () => ({ start: vi.fn(), isActive: false }) }));
 vi.mock("@/hooks/useResetVoiceConversation", () => ({ useResetVoiceConversation: () => ({ mutate: vi.fn(), isPending: false }) }));
 
-function renderCaptureChannel() {
+function renderCaptureChannel(props: Parameters<typeof CaptureChannel>[0] = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
       <ToastProvider>
         <VoiceCaptureProvider>
-          <CaptureChannel />
+          <CaptureChannel {...props} />
         </VoiceCaptureProvider>
       </ToastProvider>
     </QueryClientProvider>,
@@ -179,5 +180,57 @@ describe("CaptureChannel — hands-free", () => {
     });
 
     await waitFor(() => expect(micStart).toHaveBeenCalledTimes(1), { timeout: 3000 });
+  });
+});
+
+describe("CaptureChannel — held by Arthur's sheet", () => {
+  beforeEach(() => {
+    micOnComplete = null;
+    micStart.mockClear();
+    voiceTurnMutateAsync.mockReset();
+    speakMutateAsync.mockClear();
+    settings.handsFree = true;
+  });
+  afterEach(() => {
+    settings.handsFree = false;
+  });
+
+  it("does not reopen the mic for a reply that finishes after the sheet has gone", async () => {
+    voiceTurnMutateAsync.mockResolvedValue({ state: "Responded", sessionId: "session-3", message: "Which course, sir?", needsFollowUp: true });
+    const view = renderCaptureChannel();
+    await act(async () => {
+      micOnComplete!(new Blob(["fake audio"], { type: "audio/webm" }));
+    });
+    await waitFor(() => expect(speakMutateAsync).toHaveBeenCalledTimes(1));
+
+    view.unmount();
+    await act(async () => {
+      resolveSpeak();
+      await new Promise((resolve) => setTimeout(resolve, MIC_ARM_SETTLE_MS + 100));
+    });
+
+    expect(micStart).not.toHaveBeenCalled();
+  });
+});
+
+describe("CaptureChannel — in the left panel", () => {
+  it("keeps the box, Send, the mic and the extra buttons, with suggestions", () => {
+    renderCaptureChannel({ panel: true, intro: <p>suggestions</p>, actions: <button>call</button> });
+    expect(screen.getByRole("textbox", { name: "Text fallback for voice capture" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Send" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tap to talk" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "New conversation" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "call" })).toBeInTheDocument();
+    expect(screen.getByText("suggestions")).toBeInTheDocument();
+  });
+
+  it("clears the suggestions while a change waits for an answer", async () => {
+    voiceTurnMutateAsync.mockResolvedValue({ state: "AwaitingConfirmation", sessionId: "session-9", message: "Add the task?" });
+    renderCaptureChannel({ panel: true, intro: <p>suggestions</p> });
+    await act(async () => {
+      micOnComplete!(new Blob(["fake audio"], { type: "audio/webm" }));
+    });
+    expect(await screen.findByRole("button", { name: "Confirm" })).toBeInTheDocument();
+    expect(screen.queryByText("suggestions")).not.toBeInTheDocument();
   });
 });

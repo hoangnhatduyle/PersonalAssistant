@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { createClient, getAuthenticatedUser } from "@/lib/supabase/server";
 import { IconRail } from "@/components/layout/IconRail";
+import { ArthurDock } from "@/components/arthur/ArthurDock";
+import { ArthurBar } from "@/components/arthur/ArthurBar";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { VoiceCaptureProvider } from "@/components/assistant/VoiceCaptureProvider";
 import { RealtimeCallProvider } from "@/components/assistant/RealtimeCallProvider";
@@ -24,10 +26,11 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     <VoiceCaptureProvider>
       <RealtimeCallProvider>
       <div className="flex min-h-screen">
-        <IconRail email={user.email ?? ""} />
+        <IconRail email={user.email ?? ""} footer={<ArthurDock />} />
         <div className="flex min-w-0 flex-1 flex-col">
           <AppHeader email={user.email ?? ""} />
           <main className="min-w-0 flex-1 px-6 py-6">{children}</main>
+          <ArthurBar />
           <CommandPalette />
           <DrivingModePrompt />
         </div>

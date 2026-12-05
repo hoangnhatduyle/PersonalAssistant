@@ -16,6 +16,11 @@ export const SPEAK_RATE_LIMIT_WINDOW_MINUTES = 10;
 // until a manual refresh.
 export const SPEAK_TIMEOUT_MS = 20_000;
 
+// Per-user cap on POST /api/voice (push-to-talk and typed turns). Roomy enough
+// for a long hands-free exchange, low enough to bound a runaway loop.
+export const VOICE_TURN_RATE_LIMIT_MAX = 40;
+export const VOICE_TURN_RATE_LIMIT_WINDOW_MINUTES = 10;
+
 // Auto-stop-on-silence recording (src/hooks/useAutoStopRecorder.ts). Two
 // profiles: a full command (longer grace, longer max) and a short yes/no
 // confirmation answer (shorter grace, shorter max) — first-guess defaults,

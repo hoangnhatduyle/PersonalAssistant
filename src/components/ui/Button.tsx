@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, Ref } from "react";
 
 type ButtonVariant = "primary" | "secondary" | "ghost" | "destructive" | "success";
 type ButtonSize = "sm" | "md" | "icon";
@@ -7,6 +7,7 @@ type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: ButtonVariant;
   size?: ButtonSize;
   isLoading?: boolean;
+  ref?: Ref<HTMLButtonElement>;
 };
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {

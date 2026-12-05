@@ -52,6 +52,8 @@ export interface RealtimeInstructionsInput {
   history: readonly ConversationHistoryTurn[];
   /** The user's chosen speaking style (see personas.ts buildToneBlock); empty or omitted leaves the shipped style. */
   toneBlock?: string;
+  /** Where the user is in the app (voice/page-line.ts); empty or omitted adds nothing. */
+  pageLine?: string;
 }
 
 export function buildRealtimeInstructions(input: RealtimeInstructionsInput): string {
@@ -59,7 +61,7 @@ export function buildRealtimeInstructions(input: RealtimeInstructionsInput): str
     REALTIME_ADAPTATION,
     input.toneBlock,
     CONVERSATION_SYSTEM_PROMPT,
-    buildTurnContext(input.now, input.timezone, input.context, input.todaySchedule, input.draft) + describeHistory(input.history),
+    buildTurnContext(input.now, input.timezone, input.context, input.todaySchedule, input.draft) + (input.pageLine ?? "") + describeHistory(input.history),
   ]
     .filter((part): part is string => Boolean(part))
     .join("\n\n");

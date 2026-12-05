@@ -399,8 +399,8 @@ export interface EntityContext {
   todoLists: Array<{ id: string; name: string; course_id: string | null }>;
   // Deadline Sessions (0025_deadline_sessions.sql) -- appointments rows
   // tagged category "Session", for resolving an existing session's id to
-  // delete/mark done/mark skipped.
-  sessions: Array<{ id: string; title: string; deadline_id: string | null; status: Database["public"]["Enums"]["session_status"] } & ValidEvents>;
+  // delete/mark done/mark skipped. The date tells one deadline's sessions apart.
+  sessions: Array<{ id: string; title: string; deadline_id: string | null; date: string; status: Database["public"]["Enums"]["session_status"] } & ValidEvents>;
   // General Appointments/Events (appointments rows, category != "Session")
   // -- for matching an existing one by title on an update/delete/transition,
   // the same "id from the entity context, never invented" pattern as
@@ -474,7 +474,7 @@ export async function loadEntityContext(supabase: SupabaseClient<Database>, user
     supabase.from("deadlines").select("id, title, course_id, due_at, status, recurrence_days").eq("user_id", userId).is("person_id", null).is("deleted_at", null),
     supabase.from("tasks").select("id, title, list_id, status, completed_at").eq("user_id", userId).is("person_id", null).is("deleted_at", null),
     supabase.from("todo_lists").select("id, name, course_id").eq("user_id", userId).is("deleted_at", null),
-    supabase.from("appointments").select("id, title, deadline_id, session_status").eq("user_id", userId).eq("category", "Session").is("deleted_at", null),
+    supabase.from("appointments").select("id, title, deadline_id, date, session_status").eq("user_id", userId).eq("category", "Session").is("deleted_at", null),
     // Same owner-only, not-deleted filter schedule-loader.ts's loadSchedule
     // already applies for the general-Events branch of this same table.
     supabase.from("appointments").select("id, title, date, time, event_status").eq("user_id", userId).neq("category", "Session").is("deleted_at", null),
