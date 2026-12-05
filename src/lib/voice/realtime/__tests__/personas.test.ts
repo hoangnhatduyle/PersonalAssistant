@@ -55,6 +55,23 @@ describe("voice personas", () => {
     expect(VOICE_PERSONAS.jarvis.tone).toMatch(/natural pauses/i);
   });
 
+  it("has Jarvis acknowledge a question in varied ways before looking, without opening every reply that way", () => {
+    const { tone } = VOICE_PERSONAS.jarvis;
+    expect(tone).toContain("Let me take a look, sir.");
+    expect(tone).toMatch(/before (any|every) tool call/i);
+    expect(tone).toMatch(/small talk[^.]*no opener/i);
+  });
+
+  it("keeps signature lines rare", () => {
+    expect(VOICE_PERSONAS.jarvis.tone).toMatch(/at most once in a call/i);
+    expect(VOICE_PERSONAS.jarvis.tone).toContain("For you, sir, always.");
+  });
+
+  it("only ever shows 'Consider it done' after the confirmed change", () => {
+    const [beforeConfirmed] = VOICE_PERSONAS.jarvis.tone.split("Changes, only after the confirm result");
+    expect(beforeConfirmed.split("\n").filter((line) => /^(You|Proposal): .*consider it done/i.test(line))).toEqual([]);
+  });
+
   it("falls back to the default for an unknown, null or undefined id", () => {
     for (const bad of ["pirate", null, undefined, 3]) expect(resolveVoicePersona(bad).id).toBe(DEFAULT_VOICE_PERSONA_ID);
     expect(resolveVoicePersona("coach").id).toBe("coach");

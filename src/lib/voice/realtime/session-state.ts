@@ -32,7 +32,7 @@ export async function buildCallInstructions(
   const externalSpeech = usesExternalVoice(persona.id);
   return {
     externalSpeech,
-    greeting: persona.greeting,
+    greeting: persona.greeting?.(now, timezone),
     timezone,
     // The voice cannot change once a call is under way, but the tone rides in the instructions, which a mid-call refresh rebuilds -- so it must be included here, not only at call start.
     voice: persona.voice,
