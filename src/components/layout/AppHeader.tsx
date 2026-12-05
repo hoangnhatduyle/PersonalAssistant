@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { NotificationBell } from "@/components/arthur/NotificationBell";
 import { SearchTrigger } from "@/components/search/SearchTrigger";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 
@@ -23,6 +24,7 @@ export function AppHeader({ email }: Props) {
       </div>
       <div className="flex items-center gap-3">
         <SearchTrigger />
+        <NotificationBell />
         <SignOutButton />
       </div>
     </header>

@@ -6,6 +6,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => pathname.value }));
 // Each of these has its own tests; here they are markers for what the header holds and in what order.
 vi.mock("@/components/search/SearchTrigger", () => ({ SearchTrigger: () => <button>search</button> }));
 vi.mock("@/components/auth/SignOutButton", () => ({ SignOutButton: () => <button>sign out</button> }));
+vi.mock("@/components/arthur/NotificationBell", () => ({ NotificationBell: () => <button>bell</button> }));
 
 const { AppHeader } = await import("../AppHeader");
 
@@ -14,10 +15,10 @@ describe("AppHeader", () => {
     pathname.value = "/";
   });
 
-  it("holds search and sign-out only: talking to Arthur lives in his bar", () => {
+  it("holds search, the bell and sign-out: talking to Arthur lives in his bar", () => {
     render(<AppHeader email="me@example.com" />);
     const labels = screen.getAllByRole("button").map((button) => button.textContent);
-    expect(labels).toEqual(["search", "sign out"]);
+    expect(labels).toEqual(["search", "bell", "sign out"]);
   });
 
   it("shows who is signed in", () => {

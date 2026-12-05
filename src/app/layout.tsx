@@ -24,7 +24,8 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     title: "Arthur",
-    statusBarStyle: "black-translucent",
+    // Solid, not translucent: the page starts below the status bar, where iOS would otherwise blur it.
+    statusBarStyle: "black",
   },
 };
 

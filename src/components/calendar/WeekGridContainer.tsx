@@ -1,8 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Observation } from "@/components/arthur/Observation";
-import { overlapObservation } from "@/lib/assistant/observations";
 import { setVisibleWeek } from "@/lib/assistant/page-hint";
 import { localDateKey } from "@/lib/local-date-key";
 import { useCourses } from "@/hooks/useCourses";
@@ -209,8 +207,6 @@ export function WeekGridContainer({ initialDate }: { initialDate?: string } = {}
           )}
         </div>
       </div>
-
-      <Observation observation={weekGrid ? overlapObservation(weekGrid.days) : null} />
 
       {!weekGrid ? (
         <Skeleton className="h-[75vh] min-h-96 w-full" />

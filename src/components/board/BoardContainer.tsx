@@ -308,7 +308,8 @@ export function BoardContainer() {
     : undefined;
 
   return (
-    <div className="board-atmosphere -m-6 flex flex-col gap-4 p-6">
+    // Bleeds to the page edges, but only up to the section tabs above (the layout's gap-4), never over them.
+    <div className="board-atmosphere -mx-6 -mb-6 -mt-4 flex flex-col gap-4 px-6 pb-6 pt-4">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="font-mono text-xs uppercase tracking-wide text-text-eyebrow">

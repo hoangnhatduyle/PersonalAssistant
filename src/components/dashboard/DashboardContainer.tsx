@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import { ArthurPresence } from "@/components/arthur/ArthurPresence";
-import { WorkloadObservation } from "@/components/arthur/WorkloadObservation";
 import { useDeadlines } from "@/hooks/useDeadlines";
 import { useTasks, useTaskActivity } from "@/hooks/useTasks";
 import { useTodoLists } from "@/hooks/useTodoLists";
@@ -61,8 +60,6 @@ export function DashboardContainer() {
         <WeeklyReviewCard {...report("weekly")} />
         <EmailAttentionCard {...report("email")} />
       </ArthurPresence>
-
-      <WorkloadObservation />
 
       {isLoading ? (
         <div className="flex flex-col gap-6">
