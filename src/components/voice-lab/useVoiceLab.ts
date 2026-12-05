@@ -3,14 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import { splitSentences } from "@/lib/voice/local-tts/pauses";
 import { SpeechQueue } from "@/lib/voice/local-tts/speech-queue";
-import type { VoiceBackend, WorkerRequest, WorkerResponse } from "@/lib/voice/local-tts/protocol";
+import { findVariant } from "@/lib/voice/local-tts/variants";
+import type { WorkerRequest, WorkerResponse } from "@/lib/voice/local-tts/protocol";
 import { loudLevel, openMicMeter } from "./mic-meter";
 
 /** Left in storage during heavy work: if it is still there on load, the page died mid-way. */
 const STAGE_KEY = "voice-lab:stage";
 const QUIET_BASELINE_MS = 1500;
-
-const BACKEND_LABELS: Record<VoiceBackend, string> = { wasm: "CPU, small model", "wasm-full": "CPU, full model", webgpu: "GPU, full model" };
 
 export type LabState = "idle" | "loading" | "ready" | "speaking";
 
@@ -47,6 +46,8 @@ async function describeDevice(): Promise<string[]> {
 export function useVoiceLab() {
   const [state, setState] = useState<LabState>("idle");
   const [downloaded, setDownloaded] = useState("");
+  const [variantId, setVariantId] = useState<string | null>(null);
+  const variantRef = useRef("");
   const [log, setLog] = useState<string[]>([]);
   const workerRef = useRef<Worker | null>(null);
   const contextRef = useRef<AudioContext | null>(null);
@@ -102,7 +103,8 @@ export function useVoiceLab() {
     if (message.type === "chunk") handleChunk(message);
     if (message.type === "done") finishUtterance();
     if (message.type === "ready") {
-      add(`Voice ready in ${(message.loadMs / 1000).toFixed(1)}s`);
+      add(`Voice ready in ${(message.loadMs / 1000).toFixed(1)}s (CPU threads used: ${message.threads || "default"})`);
+      setVariantId(variantRef.current);
       settle("ready");
     }
     if (message.type === "error") fail(message.message);
@@ -110,6 +112,7 @@ export function useVoiceLab() {
 
   const fail = (message: string) => {
     add(`ERROR: ${message}`);
+    setVariantId(null);
     utteranceRef.current?.onDone();
     workerRef.current?.terminate();
     workerRef.current = null;
@@ -118,17 +121,20 @@ export function useVoiceLab() {
 
   const send = (request: WorkerRequest) => workerRef.current?.postMessage(request);
 
-  const load = (backend: VoiceBackend) => {
-    localStorage.setItem(STAGE_KEY, `loading (${backend})`);
+  const load = (id: string) => {
+    const { label } = findVariant(id);
+    variantRef.current = id;
+    setVariantId(null);
+    localStorage.setItem(STAGE_KEY, `loading (${label})`);
     setState("loading");
     setDownloaded("");
-    add(`--- Loading: ${BACKEND_LABELS[backend]}`);
+    add(`--- Loading: ${label}`);
     workerRef.current?.terminate();
     const worker = new Worker(new URL("../../lib/voice/local-tts/kokoro-worker.ts", import.meta.url), { type: "module" });
     worker.onmessage = (event: MessageEvent<WorkerResponse>) => handleMessage(event.data);
     worker.onerror = (event) => fail(event.message || "The voice worker stopped unexpectedly.");
     workerRef.current = worker;
-    send({ type: "load", backend });
+    send({ type: "load", variantId: id });
   };
 
   /** Must be called from a tap: iOS only starts audio after a user gesture. */
@@ -139,7 +145,7 @@ export function useVoiceLab() {
   };
 
   const play = (text: string, onDone: () => void = () => undefined) => {
-    localStorage.setItem(STAGE_KEY, "speaking");
+    localStorage.setItem(STAGE_KEY, `speaking (${findVariant(variantRef.current).label})`);
     setState("speaking");
     utteranceRef.current?.queue.stop();
     nextIdRef.current += 1;
@@ -173,5 +179,5 @@ export function useVoiceLab() {
     }
   };
 
-  return { state, downloaded, log, load, speak, echoTest };
+  return { state, variantId, downloaded, log, load, speak, echoTest };
 }

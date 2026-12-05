@@ -23,6 +23,7 @@
     "@ffmpeg-installer/ffmpeg": "^1.1.0",
     "@ffprobe-installer/ffprobe": "^2.1.2",
     "@hookform/resolvers": "^5.9.1",
+    "@huggingface/transformers": "^3.8.1",
     "@supabase/ssr": "^0.12.5",
     "@supabase/supabase-js": "^2.112.4",
     "@svar-ui/react-gantt": "^2.8.2",

@@ -2,9 +2,11 @@
  * Runs the Kokoro George voice off the main thread. The model is fetched from
  * Hugging Face on first load and kept in the browser's Cache storage.
  */
+import { env } from "@huggingface/transformers";
 import { KokoroTTS } from "kokoro-js";
 import { shapeSentence } from "./pauses";
-import type { VoiceBackend, WorkerRequest, WorkerResponse } from "./protocol";
+import type { WorkerRequest, WorkerResponse } from "./protocol";
+import { findVariant } from "./variants";
 
 const MODEL_ID = "onnx-community/Kokoro-82M-v1.0-ONNX";
 const VOICE = "bm_george";
@@ -16,20 +18,23 @@ const scope = self as unknown as {
 
 let model: KokoroTTS | null = null;
 
-async function load(backend: VoiceBackend): Promise<void> {
+async function load(variantId: string): Promise<void> {
+  const { device, dtype, threads } = findVariant(variantId);
+  const wasm = env.backends.onnx.wasm;
+  // Must be set before the first model is created; each load uses a fresh worker.
+  if (wasm && threads) wasm.numThreads = threads;
   const started = performance.now();
   const bytesByFile = new Map<string, number>();
   model = await KokoroTTS.from_pretrained(MODEL_ID, {
-    device: backend === "webgpu" ? "webgpu" : "wasm",
-    // "wasm" is the small (about 92 MB) model; the other two use the full one (about 326 MB).
-    dtype: backend === "wasm" ? "q8" : "fp32",
+    device,
+    dtype,
     progress_callback: (info) => {
       if (info.status !== "progress") return;
       bytesByFile.set(info.file, info.loaded);
       scope.postMessage({ type: "progress", downloadedBytes: [...bytesByFile.values()].reduce((sum, n) => sum + n, 0) });
     },
   });
-  scope.postMessage({ type: "ready", loadMs: performance.now() - started });
+  scope.postMessage({ type: "ready", loadMs: performance.now() - started, threads: wasm?.numThreads });
 }
 
 async function speak(id: number, sentences: string[]): Promise<void> {
@@ -45,7 +50,7 @@ async function speak(id: number, sentences: string[]): Promise<void> {
 
 scope.onmessage = (event) => {
   const request = event.data;
-  const task = request.type === "load" ? load(request.backend) : speak(request.id, request.sentences);
+  const task = request.type === "load" ? load(request.variantId) : speak(request.id, request.sentences);
   task.catch((error: unknown) => {
     scope.postMessage({ type: "error", message: error instanceof Error ? error.message : String(error) });
   });
