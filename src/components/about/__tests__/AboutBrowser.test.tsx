@@ -60,13 +60,45 @@ describe("AboutBrowser", () => {
   });
 
   it.each([
-    ["plans", "Find an internship"],
+    ["misc", "Find an internship"],
     ["past", "Old job"],
   ])("shows the %s view from the address", async (view, title) => {
     navigation.view = view;
     renderWithProviders(<AboutBrowser />);
     expect(await screen.findByRole("heading", { name: title })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Master's student" })).not.toBeInTheDocument();
+  });
+
+  it("counts what is always sent to Arthur, on every view", async () => {
+    navigation.view = "past";
+    renderWithProviders(<AboutBrowser />);
+    const bar = await screen.findByRole("progressbar", { name: /Always sent to Arthur: [\d,]+ of 4,000 characters/ });
+    expect(bar).toBeInTheDocument();
+    expect(screen.queryByText(/Over the limit/)).not.toBeInTheDocument();
+  });
+
+  it("names what no longer fits", async () => {
+    const big = Array.from({ length: 8 }, (_, index) => entry({ id: `${index}`, title: `Long ${index}`, details: "x".repeat(1000), gpa: null }));
+    api.apiFetch.mockImplementation(async (path: string) => (path === "/api/about" ? { data: big } : { data: [], meta: {} }));
+    renderWithProviders(<AboutBrowser />);
+    expect(await screen.findByText(/Over the limit/)).toBeInTheDocument();
+    expect(screen.getByText(/^Title only: .*Long 7/)).toBeInTheDocument();
+  });
+
+  it("offers Miscellaneous in place of Plans, and adds there as something current", async () => {
+    navigation.view = "misc";
+    renderWithProviders(<AboutBrowser />);
+    const views = await screen.findByRole("navigation", { name: "About me views" });
+    expect(within(views).getAllByRole("link").map((link) => link.textContent)).toEqual(["Now", "Miscellaneous", "Past"]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByLabelText("Category")).toHaveValue("plan");
+    fireEvent.change(within(dialog).getByLabelText("Title"), { target: { value: "Car service in spring" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(api.apiFetch).toHaveBeenCalledWith("/api/about", { method: "POST", body: expect.objectContaining({ category: "plan", status: "current" }) }),
+    );
   });
 
   it("marks what Arthur added", async () => {

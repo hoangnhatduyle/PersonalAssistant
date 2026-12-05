@@ -28,6 +28,7 @@ export function AboutEntryCard({ entry, onEdit, onDelete, onUseChange }: Props) 
     <GlassPanel className={`flex flex-col gap-3 p-4 ${entry.use_in_assistant ? "" : "border-dashed"}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h3 className="min-w-0 break-words font-display text-base font-medium text-text-primary">{entry.title}</h3>
+        {entry.status === "planned" && <Badge>Planned</Badge>}
         {entry.source === "assistant" && <Badge>Added by Arthur</Badge>}
       </div>
       {(dates || entry.gpa !== null) && (

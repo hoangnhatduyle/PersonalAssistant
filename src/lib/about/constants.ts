@@ -19,7 +19,8 @@ export const ABOUT_LIST_LIMIT = 200;
 export const ABOUT_CATEGORY_LABELS: Record<AboutCategory, string> = {
   education: "Education",
   work: "Work",
-  plan: "Plans",
+  // Stored as "plan"; the user knows it as the place for anything else to keep in mind.
+  plan: "Miscellaneous",
   personal: "Personal",
   preference: "How to talk to me",
 };

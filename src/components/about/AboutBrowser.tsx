@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
+import { AboutContextMeter } from "@/components/about/AboutContextMeter";
 import { AboutCoursesPanel } from "@/components/about/AboutCoursesPanel";
 import { AboutEntryCard } from "@/components/about/AboutEntryCard";
 import { AboutEntryForm } from "@/components/about/AboutEntryForm";
@@ -13,13 +14,42 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
 import { useAboutEntries, useCreateAboutEntry, useDeleteAboutEntry, useUpdateAboutEntry } from "@/hooks/useAboutEntries";
-import { ABOUT_CATEGORIES, ABOUT_CATEGORY_LABELS, type AboutEntryPayload, type AboutStatus } from "@/lib/about/schemas";
+import { ABOUT_CATEGORIES, ABOUT_CATEGORY_LABELS, type AboutCategory, type AboutEntryPayload, type AboutStatus } from "@/lib/about/schemas";
 import type { AboutEntry } from "@/lib/about/types";
 
-const VIEWS: { value: string; label: string; status: AboutStatus; empty: string }[] = [
-  { value: "now", label: "Now", status: "current", empty: "Tell Arthur where you are: what you study, where you work, how you like to be spoken to." },
-  { value: "plans", label: "Plans", status: "planned", empty: "Add something you are working towards, with a target date." },
-  { value: "past", label: "Past", status: "past", empty: "Entries you move to Past are kept as your history." },
+interface View {
+  value: string;
+  label: string;
+  empty: string;
+  shows: (entry: AboutEntry) => boolean;
+  /** What a new entry added from this view starts as. */
+  adds: { category: AboutCategory; status: AboutStatus };
+}
+
+const isMiscellaneous = (entry: AboutEntry) => entry.category === "plan";
+
+const VIEWS: View[] = [
+  {
+    value: "now",
+    label: "Now",
+    empty: "Tell Arthur where you are: what you study, where you work, how you like to be spoken to.",
+    shows: (entry) => entry.status !== "past" && !isMiscellaneous(entry),
+    adds: { category: "education", status: "current" },
+  },
+  {
+    value: "misc",
+    label: "Miscellaneous",
+    empty: "Anything else you want Arthur to keep in mind.",
+    shows: (entry) => entry.status !== "past" && isMiscellaneous(entry),
+    adds: { category: "plan", status: "current" },
+  },
+  {
+    value: "past",
+    label: "Past",
+    empty: "Entries you move to Past are kept as your history.",
+    shows: (entry) => entry.status === "past",
+    adds: { category: "work", status: "past" },
+  },
 ];
 
 /** The Library's "About me" tab: what the user has written about their own life, for Arthur to know. */
@@ -36,7 +66,7 @@ export function AboutBrowser() {
   const [editing, setEditing] = useState<AboutEntry | null>(null);
   const [deleting, setDeleting] = useState<AboutEntry | null>(null);
 
-  const entries = (data ?? []).filter((entry) => entry.status === view.status);
+  const entries = (data ?? []).filter(view.shows);
   const groups = ABOUT_CATEGORIES.map((category) => ({ category, rows: entries.filter((entry) => entry.category === category) })).filter(
     (group) => group.rows.length > 0,
   );
@@ -91,6 +121,8 @@ export function AboutBrowser() {
         ))}
       </nav>
 
+      {data && <AboutContextMeter entries={data} />}
+
       {isLoading ? (
         <Skeleton className="h-40 w-full" />
       ) : isError ? (
@@ -117,13 +149,13 @@ export function AboutBrowser() {
                 />
               ))}
             </div>
-            {group.category === "education" && view.status === "current" && <AboutCoursesPanel />}
+            {group.category === "education" && view.value === "now" && <AboutCoursesPanel />}
           </section>
         ))
       )}
 
       <Dialog open={isAdding} onClose={() => setIsAdding(false)} title="Add to About me" size="lg">
-        <AboutEntryForm defaultStatus={view.status} onSubmit={handleCreate} onCancel={() => setIsAdding(false)} />
+        <AboutEntryForm defaults={view.adds} onSubmit={handleCreate} onCancel={() => setIsAdding(false)} />
       </Dialog>
       <Dialog open={editing !== null} onClose={() => setEditing(null)} title="Edit entry" size="lg">
         {editing && <AboutEntryForm key={editing.id} entry={editing} onSubmit={handleEdit} onCancel={() => setEditing(null)} />}

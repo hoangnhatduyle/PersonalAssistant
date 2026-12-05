@@ -28,15 +28,16 @@ const TASK_OPTION_LIMIT = 100;
 
 type Props = {
   entry?: AboutEntry;
-  defaultStatus?: AboutStatus;
+  /** What a new entry starts as. */
+  defaults?: { category: AboutCategory; status: AboutStatus };
   onSubmit: (values: AboutEntryPayload) => Promise<void>;
   onCancel: () => void;
 };
 
-export function AboutEntryForm({ entry, defaultStatus = "current", onSubmit, onCancel }: Props) {
+export function AboutEntryForm({ entry, defaults = { category: "education", status: "current" }, onSubmit, onCancel }: Props) {
   const [values, setValues] = useState(() => ({
-    category: entry?.category ?? (defaultStatus === "planned" ? ("plan" as const) : ("education" as const)),
-    status: entry?.status ?? defaultStatus,
+    category: entry?.category ?? defaults.category,
+    status: entry?.status ?? defaults.status,
     title: entry?.title ?? "",
     details: entry?.details ?? "",
     startDate: entry?.start_date ?? "",
@@ -131,7 +132,7 @@ export function AboutEntryForm({ entry, defaultStatus = "current", onSubmit, onC
 
       {values.category === "plan" && (
         <EntityMultiSelect
-          legend="Tasks for this plan"
+          legend="Linked tasks"
           options={(tasks.data?.rows ?? []).map((task) => ({ id: task.id, label: task.title }))}
           value={values.taskIds}
           onChange={(ids) => set("taskIds", ids)}

@@ -28,11 +28,13 @@ test.describe("Library: About me", () => {
     await expect(dialog).toBeHidden();
     await expect(page.getByRole("heading", { name: "Master's student, University of Cincinnati" })).toBeVisible();
     await expect(page.getByText("GPA 3.70")).toBeVisible();
+    await expect(page.getByRole("progressbar", { name: /Always sent to Arthur: [1-9][\d,]* of 4,000/ })).toBeVisible();
 
     // Hide it from the assistant.
     const toggle = page.getByRole("switch", { name: "Arthur can use this" });
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-checked", "false");
+    await expect(page.getByRole("progressbar", { name: /Always sent to Arthur: 0 of 4,000/ })).toBeVisible();
     await expect
       .poll(async () => (await admin.from("about_entries").select("use_in_assistant").eq("user_id", user.userId).single()).data?.use_in_assistant)
       .toBe(false);
