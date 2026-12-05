@@ -4,10 +4,10 @@
  * Kept short: every character is spoken, and billed, by the voice engine.
  */
 const GREETINGS = {
-  morning: ["Good morning, sir.", "Good morning, sir. You're up and about.", "Morning, sir. At your service.", "Good morning, sir. Where shall we begin?"],
-  afternoon: ["Good afternoon, sir.", "Welcome back, sir.", "At your service, sir.", "Good afternoon, sir. What can I do?"],
-  evening: ["Good evening, sir.", "Welcome home, sir.", "Evening, sir. How may I help?", "At your service, sir."],
-  night: ["Burning the midnight oil, sir?", "Still up, sir? I'm listening.", "A late one, sir. How can I help?", "At this late hour, sir? Of course."],
+  morning: ["Good morning, sir.", "Good morning, sir. Arthur here.", "Morning, sir. At your service.", "Good morning, sir. Where shall we begin?"],
+  afternoon: ["Good afternoon, sir.", "Welcome back, sir.", "Arthur, at your service, sir.", "Good afternoon, sir. What can I do?"],
+  evening: ["Good evening, sir.", "Welcome home, sir.", "Arthur here, sir. How may I help?", "At your service, sir."],
+  night: ["Burning the midnight oil, sir?", "Still up, sir? Arthur's listening.", "A late one, sir. How can I help?", "At this late hour, sir? Of course."],
 } as const;
 
 function partOfDay(hour: number): keyof typeof GREETINGS {

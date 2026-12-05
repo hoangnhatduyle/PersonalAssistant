@@ -1,6 +1,10 @@
 import type { RealtimeSessionCreateRequest } from "openai/resources/realtime/realtime";
+import { ASSISTANT_NAME } from "@/lib/brand";
 import { REALTIME_DEFAULT_MODEL, REALTIME_DEFAULT_VOICE } from "@/lib/voice/realtime/constants";
 import { buildRealtimeTools } from "@/lib/voice/realtime/tools";
+
+/** So the user's "hey Arthur" is spelled right. Must hold no yes or no word: the confirm gate reads the transcript. */
+const TRANSCRIPTION_HINT = `The assistant's name is ${ASSISTANT_NAME}.`;
 
 /**
  * The Realtime session the server asks OpenAI to set up for a call. It is
@@ -59,7 +63,7 @@ export function buildSessionConfig(input: SessionConfigInput): RealtimeSessionCr
         // is for a handset on a dash mount rather than a close-talking mic.
         noise_reduction: { type: "far_field" },
         // The confirm gate reads the user's own words, so their transcript is not optional.
-        transcription: { model: "gpt-4o-mini-transcribe" },
+        transcription: { model: "gpt-4o-mini-transcribe", prompt: TRANSCRIPTION_HINT },
         // The model decides when the user has finished, and stops talking when
         // the user starts -- the interruption behaviour of a real conversation.
         turn_detection: { type: "semantic_vad", eagerness: "auto", create_response: true, interrupt_response: true },
