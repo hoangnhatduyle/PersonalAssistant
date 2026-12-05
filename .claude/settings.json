@@ -106,12 +106,27 @@
       "Bash(sed -i '/^export const metadata/,+1d' \"src/app/\\(app\\)/library/\\(tabs\\)/page.tsx\" \"src/app/\\(app\\)/library/posts/[id]/page.tsx\")",
       "Bash(sed -n 1,60p src/components/people/__tests__/*.tsx)",
       "Bash(git -C /home/hoang/projects/PersonalAssistant log --oneline -3)",
-      "Bash(sed -n 1,140p supabase/migrations/0017*.sql | head -160; echo ------; ls supabase/migrations | sed -n 1,40p; echo -----; sed -n 1,80p supabase/tests/library-posts.test.ts; echo ----; sed -n 1,80p supabase/tests/helpers.ts)"
+      "Bash(sed -n 1,140p supabase/migrations/0017*.sql | head -160; echo ------; ls supabase/migrations | sed -n 1,40p; echo -----; sed -n 1,80p supabase/tests/library-posts.test.ts; echo ----; sed -n 1,80p supabase/tests/helpers.ts)",
+      "Bash(cd /home/hoang/projects/PersonalAssistant/src/lib/voice/realtime && cat personas.ts instructions.ts session-config.ts constants.ts; grep -rn \"elevenlabs\" ../../../ --include=*.ts -il | head)",
+      "Read(//home/**)",
+      "WebSearch",
+      "mcp__context7__query-docs",
+      "mcp__context7__resolve-library-id",
+      "WebFetch(domain:api.github.com)",
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "Bash(git commit *)",
+      "Bash(./node_modules/.bin/supabase migration *)",
+      "Bash(sed -n 1,130p src/components/library/EmployersBrowser.tsx; sed -n 140,170p src/lib/api/entity-types.ts; grep -n \"interface CourseRow\\\\|type CourseRow\" -B3 -A25 src/lib/api/entity-types.ts; ls src/components/library/__tests__ | head; sed -n 1,50p src/components/courses/__tests__/CourseForm*.test.tsx; sed -n 120,175p src/components/courses/CourseForm.tsx; sed -n 40,80p src/components/courses/CourseDetailContainer.tsx)",
+      "Bash(ps -o lstart=,cmd= -p 107415)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" http://localhost:3000/library/about)",
+      "Bash(cd /tmp/claude-1000/-home-hoang-projects-PersonalAssistant/1c8b1cf1-ae89-4d4b-81ae-95f1634a9168/scratchpad/pw && sed -n '/Page snapshot/,$p' */error-context.md | grep -n -iE \"alert|grade|how it went|save|day|required\" | head -40; grep -n \"meetingBlockSchema\" -A14 /home/hoang/projects/PersonalAssistant/src/lib/api/schemas.ts | head -30)"
     ],
     "additionalDirectories": [
       "/home/hoang/projects/PersonalAssistant/src/app/api/tasks/[id]",
       "/tmp",
-      "/home/hoang/projects/PersonalAssistant/supabase/migrations"
+      "/home/hoang/projects/PersonalAssistant/supabase/migrations",
+      "/home/hoang/projects/PersonalAssistant/src/components/courses/__tests__",
+      "/home/hoang/projects/PersonalAssistant/*"
     ]
   }
 }
