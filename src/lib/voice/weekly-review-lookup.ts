@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/types";
-import { computeWeeklyReview } from "@/lib/weekly-review/compute-weekly-review";
+import { computeWeeklyReview, type WeeklyReviewOptions } from "@/lib/weekly-review/compute-weekly-review";
 import { buildPlainSummary } from "@/lib/weekly-review/summary";
 
 export interface WeeklyReviewLookupResult {
@@ -8,7 +8,7 @@ export interface WeeklyReviewLookupResult {
 }
 
 export interface WeeklyReviewLookupFn {
-  (supabase: SupabaseClient<Database>, userId: string, now?: Date): Promise<WeeklyReviewLookupResult>;
+  (supabase: SupabaseClient<Database>, userId: string, now?: Date, options?: WeeklyReviewOptions): Promise<WeeklyReviewLookupResult>;
 }
 
 /**
@@ -17,7 +17,7 @@ export interface WeeklyReviewLookupFn {
  * the message is already speech-safe (weekday names and counts, no ISO dates)
  * and ends with the same rule-based recommendations the card shows.
  */
-export const runWeeklyReviewLookup: WeeklyReviewLookupFn = async (supabase, userId, now = new Date()) => {
-  const { data, recommendations } = await computeWeeklyReview(supabase, userId, now);
+export const runWeeklyReviewLookup: WeeklyReviewLookupFn = async (supabase, userId, now = new Date(), options) => {
+  const { data, recommendations } = await computeWeeklyReview(supabase, userId, now, options);
   return { message: [buildPlainSummary(data), ...recommendations].join(" ") };
 };

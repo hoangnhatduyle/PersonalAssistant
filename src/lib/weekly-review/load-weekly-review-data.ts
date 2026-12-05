@@ -54,6 +54,7 @@ export async function loadWeeklyReviewRows(
   userId: string,
   window: WeeklyReviewWindow,
   now: Date = new Date(),
+  includeEmails = true,
 ): Promise<WeeklyReviewRows> {
   const lastStart = window.lastStartUtc.toISOString();
   const tomorrowStart = window.tomorrowStartUtc.toISOString();
@@ -114,7 +115,7 @@ export async function loadWeeklyReviewRows(
   }
 
   return {
-    unresolvedEmails: await loadUnresolvedEmails(supabase, userId, now),
+    unresolvedEmails: includeEmails ? await loadUnresolvedEmails(supabase, userId, now) : [],
     deadlines,
     tasks,
     sessions: sessions.data ?? [],

@@ -3,7 +3,9 @@ import { requireAuthenticatedContext } from "@/lib/api/auth";
 import { OCCURRENCE_OVERRIDES_EMBED } from "@/lib/api/occurrence-overrides";
 import { buildTodaysClasses, type ClassSource } from "@/lib/intelligence/todays-classes";
 import { requireEnv } from "@/lib/env";
-import { successResponse, serverErrorResponse } from "@/lib/api/response";
+import { successResponse, serverErrorResponse, forbiddenResponse } from "@/lib/api/response";
+import { canRead } from "@/lib/assistant/access";
+import { loadArthurAccess } from "@/lib/assistant/access-server";
 import { buildSuggestion, type Suggestion } from "@/lib/dashboard/suggestion";
 import { buildSessionProgress } from "@/lib/deadlines/session-progress";
 import type { DeadlineRow, TaskRow, PersonalizationSuggestionRow } from "@/lib/api/entity-types";
@@ -41,6 +43,9 @@ export async function POST() {
   const todayEnd = `${todayStr}T23:59:59.999Z`;
 
   try {
+    // The briefing is made only of the schedule, so without it there is nothing to prepare.
+    if (!canRead(await loadArthurAccess(supabase, user.id), "schedule")) return forbiddenResponse("Arthur has no access to your schedule");
+
     const [coursesRes, deadlinesRes, tasksRes, remindersRes, appointmentsRes] = await Promise.all([
       supabase
         .from("courses")

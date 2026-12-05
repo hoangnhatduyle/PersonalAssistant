@@ -48,6 +48,8 @@ import { ASSISTANT_IDENTITY } from "@/lib/brand";
 import { PUSH_TO_TALK_BUTLER_MANNER } from "@/lib/voice/push-to-talk-manner";
 import { runAboutLookup } from "@/lib/voice/about-lookup";
 import { ABOUT_CATEGORIES } from "@/lib/about/constants";
+import { canRead } from "@/lib/assistant/access";
+import { aboutResultForArthur, draftForArthur, refuseTool, scheduleForArthur } from "@/lib/voice/access-gate";
 
 export interface ConversationAnswer {
   kind: "answer";
@@ -499,6 +501,8 @@ export async function dispatchTool(
   now: Date,
 ): Promise<ToolDispatchResult> {
   const name = toolCall.name as ToolName;
+  const refusal = refuseTool(name, context.access);
+  if (refusal) return { payload: refusal };
   switch (name) {
     case "get_schedule": {
       const args = parseToolArgs(getScheduleArgsSchema, toolCall);
@@ -524,7 +528,8 @@ export async function dispatchTool(
     }
     case "get_about": {
       const args = parseToolArgs(getAboutArgsSchema, toolCall);
-      return { payload: await runAboutLookup(supabase, userId, args.category) };
+      const result = await runAboutLookup(supabase, userId, args.category);
+      return { payload: aboutResultForArthur(context.access, result) };
     }
     case "get_personalization_suggestions": {
       const result = await runSuggestionsLookup(supabase, userId);
@@ -541,7 +546,7 @@ export async function dispatchTool(
       return { payload: { message: result.message } };
     }
     case "get_weekly_review": {
-      const result = await runWeeklyReviewLookup(supabase, userId, now);
+      const result = await runWeeklyReviewLookup(supabase, userId, now, { includeEmails: canRead(context.access, "email") });
       return { payload: { message: result.message } };
     }
     case "triage_email": {
@@ -602,7 +607,7 @@ export const runConversationTurn: RunConversationTurnFn = async (supabase, userI
 
   const instructions = `${CONVERSATION_SYSTEM_PROMPT}\n\n${PUSH_TO_TALK_BUTLER_MANNER}`;
   const input: OpenAI.Responses.ResponseInputItem[] = [
-    { role: "developer", content: buildTurnContext(now, timezone, context, toScheduleToolPayload(todaySchedule), draft) },
+    { role: "developer", content: buildTurnContext(now, timezone, context, scheduleForArthur(context.access, toScheduleToolPayload(todaySchedule)), draftForArthur(context.access, draft)) },
     ...history.map((turn): OpenAI.Responses.EasyInputMessage => ({ role: turn.role, content: turn.content })),
     { role: "user", content: transcript },
   ];

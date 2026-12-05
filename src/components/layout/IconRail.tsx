@@ -26,6 +26,13 @@ const icons = {
       <path d="M12 7v5l3 2" strokeLinecap="round" />
     </svg>
   ),
+  arthur: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} className="h-5 w-5">
+      <circle cx="12" cy="12" r="9" strokeDasharray="42 6" strokeLinecap="round" />
+      <circle cx="12" cy="10" r="2.5" />
+      <path d="M7.8 16.4a4.6 4.6 0 0 1 8.4 0" strokeLinecap="round" />
+    </svg>
+  ),
   courses: (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} className="h-5 w-5">
       <path d="M4 6a2 2 0 0 1 2-2h11a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2z" />
@@ -62,6 +69,7 @@ const icons = {
 
 const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Today", icon: icons.today },
+  { href: "/arthur", label: "Arthur", icon: icons.arthur },
   { href: "/courses", label: "Workload", icon: icons.courses, activePrefixes: ["/board"] },
   { href: "/library", label: "Library", icon: icons.library },
   { href: "/calendar", label: "Calendar", icon: icons.calendar },

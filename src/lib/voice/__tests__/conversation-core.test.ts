@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { resolveAccess } from "@/lib/assistant/access";
+import { dispatchTool } from "@/lib/voice/conversation-core";
 import { PUSH_TO_TALK_BUTLER_MANNER } from "@/lib/voice/push-to-talk-manner";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/types";
@@ -686,7 +688,7 @@ describe("runConversationTurn", () => {
       const result = await runConversationTurn(fakeSupabase, "user-1", "give me this week's review and how next week looks", "conv-1");
 
       expect(result).toEqual({ kind: "answer", message: "You completed 5 items. Next week is clear.", needsFollowUp: false, conversationId: "conv-1" });
-      expect(runWeeklyReviewLookup).toHaveBeenCalledWith(fakeSupabase, "user-1", expect.any(Date));
+      expect(runWeeklyReviewLookup).toHaveBeenCalledWith(fakeSupabase, "user-1", expect.any(Date), { includeEmails: true });
       expect((mocks.responsesCreate.mock.calls[1][0].input.at(-2) as { output: string }).output).toContain("You completed 5 items");
     });
 
@@ -1383,5 +1385,26 @@ describe("get_deadline_progress", () => {
       expect(runDeadlineProgressLookup).not.toHaveBeenCalled();
       expect((mocks.responsesCreate.mock.calls[1][0].input.at(-2) as { output: string }).output).toContain("Unknown deadline_id");
     });
+  });
+});
+
+describe("dispatchTool and Arthur's access", () => {
+  const empty = { courses: [], deadlines: [], tasks: [], todoLists: [], sessions: [], appointments: [], knowledgeSources: [], people: [] };
+
+  it.each([
+    ["get_schedule", "schedule", '{"window":"week","date":null}'],
+    ["get_email_triage", "email", "{}"],
+    ["lookup_knowledge", "knowledge", '{"query":"anything"}'],
+  ])("answers %s with a refusal and reads nothing when %s is Off", async (name, area, args) => {
+    vi.mocked(loadSchedule).mockClear();
+    const context = { ...empty, access: resolveAccess({ [area]: "off" }) };
+    const result = await dispatchTool({ name, arguments: args }, {} as SupabaseClient<Database>, "user-1", "conv-1", context, new Date());
+    expect(result.payload).toMatchObject({ error: "not_shared" });
+    expect(loadSchedule).not.toHaveBeenCalled();
+  });
+
+  it("leaves email out of the weekly review he reads out when Email is Off", async () => {
+    await dispatchTool({ name: "get_weekly_review", arguments: "{}" }, {} as SupabaseClient<Database>, "user-1", "conv-1", { ...empty, access: resolveAccess({ email: "off" }) }, new Date());
+    expect(runWeeklyReviewLookup).toHaveBeenLastCalledWith(expect.anything(), "user-1", expect.any(Date), { includeEmails: false });
   });
 });

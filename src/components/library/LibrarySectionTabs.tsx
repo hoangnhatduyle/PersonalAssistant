@@ -7,7 +7,6 @@ const TABS = [
   { href: "/library", label: "Posts" },
   { href: "/library/employers", label: "Employers" },
   { href: "/library/knowledge", label: "Knowledge" },
-  { href: "/library/about", label: "About me" },
 ];
 
 /** Section switcher for the Library. Renders nothing if there is only one section to switch between. */

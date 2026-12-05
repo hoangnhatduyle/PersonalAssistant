@@ -851,3 +851,27 @@ describe("intakeVoiceTurn / confirmVoiceSession / declineVoiceSession", () => {
     });
   });
 });
+
+describe("Arthur's access at the point of a change", () => {
+  const admin = adminClient();
+  const proposeTask = () => fakeMutationProposal({ confidence: 0.99, summary: "Add a task", mutation: { targetType: "task", operation: "create", payload: { title: "Guarded task", due_at: null, priority: "Medium" } } });
+  const countTasks = async (userId: string) => (await admin.from("tasks").select("id").eq("user_id", userId)).data?.length ?? 0;
+
+  it("never reaches a yes-or-no question when the schedule is Read", async () => {
+    const user = await createAuthenticatedUser();
+    await admin.from("user_preferences").insert({ user_id: user.userId, arthur_access: { schedule: "read" } });
+    const result = await intakeVoiceTurn(user.client as never, user.userId, { transcript: "add a task" }, { transcribe: vi.fn(), runConversationTurn: proposeTask() });
+    expect(result.state).toBe("Responding");
+    expect(result.message).toMatch(/not given me access/i);
+    expect(await countTasks(user.userId)).toBe(0);
+  });
+
+  it("will not carry out a waiting change after the access is taken away", async () => {
+    const user = await createAuthenticatedUser();
+    const result = await intakeVoiceTurn(user.client as never, user.userId, { transcript: "add a task" }, { transcribe: vi.fn(), runConversationTurn: proposeTask() });
+    expect(result.state).toBe("AwaitingConfirmation");
+    await admin.from("user_preferences").upsert({ user_id: user.userId, arthur_access: { schedule: "off" } }, { onConflict: "user_id" });
+    await expect(confirmVoiceSession(user.client as never, user.userId, result.sessionId)).rejects.toThrow(VoiceSessionInvalidStateError);
+    expect(await countTasks(user.userId)).toBe(0);
+  });
+});

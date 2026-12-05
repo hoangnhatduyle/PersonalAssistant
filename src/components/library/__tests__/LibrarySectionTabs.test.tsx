@@ -22,11 +22,10 @@ describe("LibrarySectionTabs", () => {
     expect(screen.getByRole("link", { name: "Posts" })).not.toHaveAttribute("aria-current");
   });
 
-  it("also offers Knowledge, after Employers, and marks it current on its own route", () => {
+  it("also offers Knowledge, after Employers, and no longer About me, which moved to the Arthur tab", () => {
     pathname.value = "/library/knowledge";
     render(<LibrarySectionTabs />);
-    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["Posts", "Employers", "Knowledge", "About me"]);
-    expect(screen.getByRole("link", { name: "About me" })).toHaveAttribute("href", "/library/about");
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["Posts", "Employers", "Knowledge"]);
     expect(screen.getByRole("link", { name: "Knowledge" })).toHaveAttribute("href", "/library/knowledge");
     expect(screen.getByRole("link", { name: "Knowledge" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "Posts" })).not.toHaveAttribute("aria-current");

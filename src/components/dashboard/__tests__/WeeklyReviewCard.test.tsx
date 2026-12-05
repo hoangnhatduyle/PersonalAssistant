@@ -12,6 +12,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 const settings = vi.hoisted(() => ({ value: { timezone: "UTC" } as Record<string, unknown> }));
 vi.mock("@/hooks/useSettings", () => ({ useSettings: () => ({ data: settings.value }) }));
 
+import { ApiError } from "@/lib/http/client";
 import { WeeklyReviewCard } from "@/components/dashboard/WeeklyReviewCard";
 import { resetPersistedCollapseMemory } from "@/hooks/usePersistedCollapse";
 
@@ -129,6 +130,14 @@ describe("WeeklyReviewCard", () => {
 
     expect(await screen.findByRole("button", { name: "Refresh" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Read aloud" })).not.toBeInTheDocument();
+  });
+
+  it("says it has no access, with where to change it, instead of a failure", async () => {
+    apiFetch.mockRejectedValueOnce(new ApiError("no access", 403));
+    renderWithProviders(<WeeklyReviewCard />);
+    fireEvent.click(screen.getByRole("button", { name: "Ask Arthur for the weekly review" }));
+    expect(await screen.findByText(/not given me access to your schedule/i)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Change access" })).toHaveAttribute("href", "/arthur/access");
   });
 
   it("highlights itself as ready on Sunday evening", () => {

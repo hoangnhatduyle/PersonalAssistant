@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/types";
 
@@ -19,6 +19,12 @@ vi.mock("@/lib/voice/cascade-preview", () => ({
   previewCourseDeleteCascade: mocks.previewCourseDeleteCascade,
   formatCascadeDisclosure: () => "That will also delete 3 deadlines.",
 }));
+
+const access = vi.hoisted(() => ({ stored: null as unknown }));
+vi.mock("@/lib/assistant/access-server", async () => {
+  const { resolveAccess } = await import("@/lib/assistant/access");
+  return { loadArthurAccess: async () => resolveAccess(access.stored) };
+});
 
 const { proposeMutationForCall } = await import("../session");
 
@@ -135,5 +141,21 @@ describe("proposeMutationForCall", () => {
 
     await proposeMutationForCall(fakeVoiceSessions().client, "user-1", proposal({ queuedSteps: [] }), "x");
     expect(mocks.setQueuedSteps).toHaveBeenLastCalledWith(expect.anything(), "user-1", "conv-1", null);
+  });
+});
+
+describe("proposeMutationForCall and Arthur's access", () => {
+  beforeEach(() => {
+    access.stored = { schedule: "read" };
+  });
+  afterEach(() => {
+    access.stored = null;
+  });
+
+  it("records nothing when the user only lets him read", async () => {
+    const fake = fakeVoiceSessions();
+    const result = await proposeMutationForCall(fake.client, "user-1", proposal(), "delete pay rent");
+    expect(result).toMatchObject({ status: "no_access", message: expect.stringMatching(/not given me access/i) });
+    expect(fake.getInserted()).toBeNull();
   });
 });

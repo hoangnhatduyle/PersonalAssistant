@@ -1,5 +1,7 @@
 import { requireAuthenticatedContext } from "@/lib/api/auth";
-import { successResponse, serverErrorResponse } from "@/lib/api/response";
+import { successResponse, serverErrorResponse, forbiddenResponse } from "@/lib/api/response";
+import { canRead } from "@/lib/assistant/access";
+import { loadArthurAccess } from "@/lib/assistant/access-server";
 import { computeWeeklyReview } from "@/lib/weekly-review/compute-weekly-review";
 import { generateNarrative } from "@/lib/weekly-review/generate-narrative";
 import type { WeeklyReviewResponse } from "@/lib/weekly-review/types";
@@ -10,8 +12,11 @@ export async function POST() {
   const { supabase, user } = ctx;
 
   try {
+    const access = await loadArthurAccess(supabase, user.id);
+    if (!canRead(access, "schedule")) return forbiddenResponse("Arthur has no access to your schedule");
+
     const now = new Date();
-    const { data, recommendations } = await computeWeeklyReview(supabase, user.id, now);
+    const { data, recommendations } = await computeWeeklyReview(supabase, user.id, now, { includeEmails: canRead(access, "email") });
     const narrative = await generateNarrative(data);
 
     return successResponse<WeeklyReviewResponse>({

@@ -9,7 +9,7 @@ const api = vi.hoisted(() => ({ apiFetch: vi.fn() }));
 
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(navigation.view ? `view=${navigation.view}` : ""),
-  usePathname: () => "/library/about",
+  usePathname: () => "/arthur/about",
 }));
 vi.mock("@/lib/http/client", async (importOriginal) => ({ ...(await importOriginal<object>()), apiFetch: api.apiFetch }));
 vi.mock("@/hooks/useUserTimezone", () => ({ useUserTimezone: () => "UTC" }));

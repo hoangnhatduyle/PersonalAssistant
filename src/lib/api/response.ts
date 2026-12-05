@@ -30,6 +30,11 @@ export function unauthorizedResponse(): NextResponse<ApiResponseBody<null>> {
   return errorResponse("Unauthorized", 401);
 }
 
+/** 403: signed in, but the user's own settings do not allow it (e.g. Arthur's access). */
+export function forbiddenResponse(message: string): NextResponse<ApiResponseBody<null>> {
+  return errorResponse(message, 403);
+}
+
 export function notFoundResponse(): NextResponse<ApiResponseBody<null>> {
   return errorResponse("Not found", 404);
 }

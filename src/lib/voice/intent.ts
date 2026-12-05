@@ -2,6 +2,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { loadAboutContext, type AboutContextEntry } from "@/lib/about/assistant-context";
 import type { Database } from "@/lib/supabase/types";
+import type { ArthurAccess } from "@/lib/assistant/access";
+import { loadArthurAccess } from "@/lib/assistant/access-server";
+import { applyAccessToContext } from "@/lib/voice/access-gate";
 import type { PendingMutation } from "@/lib/voice/mutations";
 import { getFirstOccurrenceEndOfDay } from "@/lib/deadlines/recurrence";
 import { localEndOfTodayUtc } from "@/lib/voice/schedule-time-window";
@@ -349,6 +352,9 @@ export const mutationDraftSchema = mutationSchemaBase;
 type ValidEvents = { validEvents: string[] };
 
 export interface EntityContext {
+  /** Present only when the user has limited what he may see or change (voice/access-gate.ts). */
+  access?: ArthurAccess;
+  accessLimits?: string;
   // code is what a student says out loud ("PHYS 6540"); the name alone never
   // matches a spoken code, which once made a deadline create unresolvable.
   // term/dates/grade/reflection are present only when recorded.
@@ -462,6 +468,7 @@ export async function loadEntityContext(supabase: SupabaseClient<Database>, user
     { data: knowledgeSources },
     { data: people },
     about,
+    access,
   ] = await Promise.all([
     supabase.from("courses").select("id, code, name, term, recurrence_start_date, recurrence_end_date, grade, reflection").eq("user_id", userId).is("person_id", null).is("deleted_at", null),
     supabase.from("deadlines").select("id, title, course_id, due_at, status, recurrence_days").eq("user_id", userId).is("person_id", null).is("deleted_at", null),
@@ -474,8 +481,9 @@ export async function loadEntityContext(supabase: SupabaseClient<Database>, user
     supabase.from("knowledge_sources").select("id, title").eq("user_id", userId).eq("status", "Ready"),
     supabase.from("people").select("id, name, relationship").eq("user_id", userId).is("deleted_at", null),
     loadAboutContext(supabase, userId),
+    loadArthurAccess(supabase, userId),
   ]);
-  return {
+  const everything: EntityContext = {
     courses: (courses ?? []).map(toContextCourse),
     ...(about.entries.length > 0 ? { aboutEntries: about.entries } : {}),
     ...(about.truncated ? { aboutTruncated: true } : {}),
@@ -510,6 +518,7 @@ export async function loadEntityContext(supabase: SupabaseClient<Database>, user
     knowledgeSources: knowledgeSources ?? [],
     people: people ?? [],
   };
+  return applyAccessToContext(everything, access);
 }
 
 /**

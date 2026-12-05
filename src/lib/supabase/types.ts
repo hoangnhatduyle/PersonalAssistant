@@ -2293,6 +2293,7 @@ export type Database = {
       }
       user_preferences: {
         Row: {
+          arthur_access: Json | null
           created_at: string
           default_reminder_lead_minutes: number
           email_reminders_enabled: boolean
@@ -2309,6 +2310,7 @@ export type Database = {
           voice_persona: string
         }
         Insert: {
+          arthur_access?: Json | null
           created_at?: string
           default_reminder_lead_minutes?: number
           email_reminders_enabled?: boolean
@@ -2325,6 +2327,7 @@ export type Database = {
           voice_persona?: string
         }
         Update: {
+          arthur_access?: Json | null
           created_at?: string
           default_reminder_lead_minutes?: number
           email_reminders_enabled?: boolean

@@ -13,6 +13,8 @@ import { formatCascadeDisclosure, previewCourseDeleteCascade } from "@/lib/voice
 import { executePendingMutation, type MutationExecutionResult, type PendingMutation } from "@/lib/voice/mutations";
 import type { KnowledgeCitation } from "@/lib/knowledge/retrieval";
 import { loadQueuedSteps, resolveActiveConversation, setDraftMutation, setQueuedSteps } from "@/lib/voice/conversation-memory";
+import { loadArthurAccess } from "@/lib/assistant/access-server";
+import { mayProposeAll, NO_ACCESS_CHANGE_MESSAGE } from "@/lib/voice/access-gate";
 import { runConversationTurn, type ConversationTurnOutcome, type RunConversationTurnFn } from "@/lib/voice/conversation-core";
 import { setTriageItemStatus } from "@/lib/email-triage/store";
 import { stripSpokenFillers } from "@/lib/voice/spoken-input";
@@ -323,11 +325,28 @@ export async function intakeVoiceTurn(
     );
   }
 
+  if (!(await mayProposeOutcome(supabase, userId, outcome))) {
+    return respondWithClarification(
+      supabase,
+      userId,
+      sessionId,
+      NO_ACCESS_CHANGE_MESSAGE,
+      { resolved_intent: outcome.summary, confidence_score: outcome.confidence, query_kind: null, schedule_time_window: null, error_message: null },
+      outcome.conversationId,
+    );
+  }
+
   const message = await advanceProposalToAwaitingConfirmation(supabase, userId, sessionId, outcome);
   return { sessionId, state: "AwaitingConfirmation", message };
 }
 
 type MutationProposalOutcome = Extract<ConversationTurnOutcome, { kind: "mutation_proposal" }>;
+
+/** The one gate on creating a proposal: the first step and every queued one must be allowed (see voice/access-gate.ts). */
+async function mayProposeOutcome(supabase: SupabaseClient<Database>, userId: string, outcome: MutationProposalOutcome): Promise<boolean> {
+  const access = await loadArthurAccess(supabase, userId);
+  return mayProposeAll(access, [outcome.mutation, ...outcome.queuedSteps.map((step) => step.mutation)]);
+}
 
 /**
  * Takes a session sitting in Transcribing with a proposal that already met
@@ -389,7 +408,9 @@ async function advanceProposalToAwaitingConfirmation(
 export type CallProposalResult =
   | { status: "awaiting_confirmation"; sessionId: string; message: string }
   /** Below the confidence bar: nothing was recorded; the caller should ask the user to rephrase. */
-  | { status: "needs_rephrase"; summary: string };
+  | { status: "needs_rephrase"; summary: string }
+  /** The user has not let the assistant make this change: nothing was recorded. */
+  | { status: "no_access"; message: string };
 
 /**
  * The Realtime call's equivalent of a press-to-talk turn's mutation-proposal
@@ -409,6 +430,7 @@ export async function proposeMutationForCall(
   heardTranscript: string | null,
 ): Promise<CallProposalResult> {
   if (!meetsConfidenceBar(outcome.confidence)) return { status: "needs_rephrase", summary: outcome.summary };
+  if (!(await mayProposeOutcome(supabase, userId, outcome))) return { status: "no_access", message: NO_ACCESS_CHANGE_MESSAGE };
 
   const { data: created, error: insertError } = await supabase.from("voice_sessions").insert({ user_id: userId }).select("id, state").single();
   if (insertError) throw insertError;
@@ -456,6 +478,10 @@ async function mintNextQueuedStep(
   const queue = await loadQueuedSteps(supabase, userId, conversationId);
   if (queue.length === 0) return null;
   const [head, ...rest] = queue;
+  if (!mayProposeAll(await loadArthurAccess(supabase, userId), [head.mutation])) {
+    await setQueuedSteps(supabase, userId, conversationId, null);
+    return null;
+  }
 
   const { data: created, error: insertError } = await supabase
     .from("voice_sessions")
@@ -548,6 +574,12 @@ export async function confirmVoiceSession(
   // the loser throws VoiceSessionInvalidStateError instead of both reaching
   // executePendingMutation below (review finding — was previously a bare
   // UPDATE with no state predicate or affected-row check).
+  // Access may have been taken away while the question was waiting.
+  if (!mayProposeAll(await loadArthurAccess(supabase, userId), [session.pending_mutation as PendingMutation])) {
+    await declineVoiceSession(supabase, userId, sessionId);
+    throw new VoiceSessionInvalidStateError(NO_ACCESS_CHANGE_MESSAGE);
+  }
+
   await transition(supabase, userId, sessionId, "AwaitingConfirmation", "user_confirms", {});
   try {
     const pendingMutation = session.pending_mutation as PendingMutation;

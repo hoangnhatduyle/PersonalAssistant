@@ -4,7 +4,7 @@ import { admin, createUserAndSignIn } from "./fixtures";
 
 const WIDTHS = [320, 375, 768, 1440];
 
-test.describe("Library: About me", () => {
+test.describe("Arthur: About you", () => {
   test("write, hide, edit and delete an entry, and record a grade", async ({ page }, testInfo) => {
     const user = await createUserAndSignIn(page);
     const courseId = await createCourse(admin, user.userId, {
@@ -14,9 +14,9 @@ test.describe("Library: About me", () => {
       // No meeting schedule: recording a grade must not require inventing one.
     });
 
-    await page.goto("/library");
-    await page.getByRole("navigation", { name: "Library sections" }).getByRole("link", { name: "About me" }).click();
-    await expect(page).toHaveURL(/\/library\/about$/);
+    // The old address still works.
+    await page.goto("/library/about");
+    await expect(page).toHaveURL(/\/arthur\/about$/);
     await expect(page.getByText("Nothing here yet")).toBeVisible();
 
     await page.getByRole("button", { name: "Add", exact: true }).click();
@@ -48,7 +48,7 @@ test.describe("Library: About me", () => {
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect(page.getByText("Grade A-")).toBeVisible();
 
-    await page.goto("/library/about");
+    await page.goto("/arthur/about");
     await expect(page.getByText("A-", { exact: true })).toBeVisible();
 
     // Every width: no sideways page scroll.
@@ -57,7 +57,7 @@ test.describe("Library: About me", () => {
       // A fresh load, so the screenshot never catches the side menu mid-resize.
       await page.reload();
       await expect(page.getByRole("heading", { name: "Master's student, University of Cincinnati" })).toBeVisible();
-      await expect(page.getByRole("link", { name: "About me" })).toBeInViewport({ ratio: 1 });
+      await expect(page.getByRole("link", { name: "About you" })).toBeInViewport({ ratio: 1 });
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow, `horizontal overflow at ${width}px`).toBeLessThanOrEqual(0);
       await page.screenshot({ path: testInfo.outputPath(`about-${width}.png`), fullPage: true });

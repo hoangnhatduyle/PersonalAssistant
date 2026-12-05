@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/types";
 import { loadConversationHistory, loadDraftMutation, resolveActiveConversation } from "@/lib/voice/conversation-memory";
 import { loadEntityContext, loadUserTimezone } from "@/lib/voice/intent";
+import { draftForArthur, scheduleForArthur } from "@/lib/voice/access-gate";
 import { loadSchedule, toScheduleToolPayload } from "@/lib/voice/schedule-loader";
 import { SPOKEN_TEXT_STYLE, usesExternalVoice } from "@/lib/voice/realtime/external-voice";
 import { buildRealtimeInstructions } from "@/lib/voice/realtime/instructions";
@@ -41,8 +42,8 @@ export async function buildCallInstructions(
       now,
       timezone,
       context,
-      todaySchedule: toScheduleToolPayload(todaySchedule),
-      draft,
+      todaySchedule: scheduleForArthur(context.access, toScheduleToolPayload(todaySchedule)),
+      draft: draftForArthur(context.access, draft),
       history,
       toneBlock: [buildToneBlock(persona), externalSpeech ? SPOKEN_TEXT_STYLE : ""].filter(Boolean).join(" "),
     }),

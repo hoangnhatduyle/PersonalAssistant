@@ -13,6 +13,7 @@ vi.mock("@/hooks/usePersonalizationSuggestions", () => ({
   usePersonalizationSuggestions: () => ({ data: { rows: [] }, refetch: async () => ({ data: { rows: [] } }) }),
 }));
 
+import { ApiError } from "@/lib/http/client";
 import { DailyIntelligenceCard } from "@/components/dashboard/DailyIntelligenceCard";
 import { resetPersistedCollapseMemory } from "@/hooks/usePersistedCollapse";
 import { localDateKey } from "@/lib/local-date-key";
@@ -78,6 +79,16 @@ describe("DailyIntelligenceCard as Arthur's report", () => {
     deliver({ data: { narrative: "All quiet.", workload: { tone: "ok", message: "Light day." } } });
     expect(await screen.findByText("All quiet.")).toBeInTheDocument();
     expect(screen.getByText("Arthur reports")).toBeInTheDocument();
+  });
+
+  it("says it has no access, and shows no earlier briefing in its place", async () => {
+    apiFetch.mockRejectedValue(new ApiError("no access", 403));
+    localStorage.setItem("cadence.intelligence", JSON.stringify({ ...CACHE, cachedOn: localDateKey(new Date()) }));
+    renderWithProviders(<DailyIntelligenceCard />);
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    expect(await screen.findByText(/not given me access to your schedule/i)).toBeInTheDocument();
+    expect(screen.queryByText("Cached briefing text.")).not.toBeInTheDocument();
+    expect(localStorage.getItem("cadence.intelligence")).toBeNull();
   });
 
   it("offers no Read aloud: the briefing is there to be read", () => {

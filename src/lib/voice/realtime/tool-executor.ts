@@ -224,6 +224,10 @@ async function proposeMutation(ports: CallToolPorts, call: ToolCallLike, input: 
     return { output: { status: "needs_rephrase", instruction: "You were not sure what the user wants. Ask them to say it again, a little differently." } };
   }
 
+  if (proposed.status === "no_access") {
+    return { output: { status: "no_access", instruction: `Nothing was set up. Tell the user: ${proposed.message}` } };
+  }
+
   await ports.saveDraft(state.conversationId, null);
   const requiresTap = requiresTapToConfirm(parsed.mutation);
   return {

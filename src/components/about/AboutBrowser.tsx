@@ -52,7 +52,7 @@ const VIEWS: View[] = [
   },
 ];
 
-/** The Library's "About me" tab: what the user has written about their own life, for Arthur to know. */
+/** The Arthur tab's "About you" section: what the user has written about their own life, for Arthur to know. */
 export function AboutBrowser() {
   const pathname = usePathname();
   const searchParams = useSearchParams();

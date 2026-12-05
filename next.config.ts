@@ -1,6 +1,13 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  async redirects() {
+    return [
+      // About me moved from the Library to the Arthur tab; keep old links and installed apps working.
+      { source: "/library/about", destination: "/arthur/about", permanent: false },
+      { source: "/arthur", destination: "/arthur/about", permanent: false },
+    ];
+  },
   // SPEC-INFRA-007: these are only ever required at runtime from inside
   // src/lib/knowledge/media-worker/extract-worker.mjs, a worker_threads
   // entry file loaded by absolute path (never a static import) — bundling

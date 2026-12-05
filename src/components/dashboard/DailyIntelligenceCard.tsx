@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { ArthurNoAccess } from "@/components/arthur/ArthurNoAccess";
 import { ArthurByline } from "@/components/arthur/ArthurByline";
 import { ArthurWorking } from "@/components/arthur/ArthurWorking";
 import { GlassPanel } from "@/components/ui/GlassPanel";
@@ -15,7 +16,7 @@ import { DAILY_COLLAPSE_KEY } from "@/components/dashboard/collapse-keys";
 import { CollapseToggle } from "@/components/dashboard/CollapseToggle";
 import { usePersistedCollapse } from "@/hooks/usePersistedCollapse";
 import { localDateKey } from "@/lib/local-date-key";
-import { apiFetch } from "@/lib/http/client";
+import { ApiError, apiFetch } from "@/lib/http/client";
 import type { DailyIntelligenceResponse } from "@/app/api/intelligence/route";
 import type { StatusTone } from "@/lib/status-colors";
 
@@ -48,6 +49,14 @@ function setCachedIntelligence(data: CachedIntelligence) {
   }
 }
 
+function clearCachedIntelligence() {
+  try {
+    localStorage.removeItem(CACHE_KEY);
+  } catch {
+    // localStorage may be disabled
+  }
+}
+
 type Props = {
   /** Lets the page re-flow its grid when this card is dismissed. */
   onDismiss?: () => void;
@@ -59,6 +68,7 @@ export function DailyIntelligenceCard({ onDismiss }: Props = {}) {
   const [loading, setLoading] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const [error, setError] = useState(false);
+  const [noAccess, setNoAccess] = useState(false);
   const [collapsed, toggleCollapsed] = usePersistedCollapse(DAILY_COLLAPSE_KEY);
 
   const { data: suggestions, refetch: refetchSuggestions } = usePersonalizationSuggestions({ status: ["pending"] });
@@ -68,6 +78,7 @@ export function DailyIntelligenceCard({ onDismiss }: Props = {}) {
   const fetchIntelligence = useCallback(async () => {
     setLoading(true);
     setError(false);
+    setNoAccess(false);
     try {
       const { data } = await apiFetch<DailyIntelligenceResponse>("/api/intelligence", { method: "POST" });
       setNarrative(data.narrative);
@@ -76,8 +87,13 @@ export function DailyIntelligenceCard({ onDismiss }: Props = {}) {
 
       // Refetch live suggestion list so Apply/Dismiss state is current
       await refetchSuggestions();
-    } catch {
-      setError(true);
+    } catch (caught) {
+      if (caught instanceof ApiError && caught.status === 403) {
+        // An earlier briefing was made from data that is no longer shared.
+        clearCachedIntelligence();
+        setNarrative(null);
+        setNoAccess(true);
+      } else setError(true);
     } finally {
       setLoading(false);
     }
@@ -124,6 +140,8 @@ export function DailyIntelligenceCard({ onDismiss }: Props = {}) {
         </p>
       ) : loading ? (
         <ArthurWorking line="Preparing your briefing, sir." />
+      ) : noAccess ? (
+        <ArthurNoAccess onRetry={fetchIntelligence} />
       ) : error ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-text-secondary">I could not prepare your briefing, sir.</p>

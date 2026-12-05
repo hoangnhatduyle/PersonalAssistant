@@ -60,6 +60,8 @@ export interface ScheduleLoadResult {
 }
 
 export interface ScheduleToolPayload {
+  /** Set instead of data when the user has not shared their schedule. */
+  notShared?: string;
   overdueItems: ScheduleLoadOverdueItem[];
   rankedSchedule: ScheduleLoadRankedDay[];
 }

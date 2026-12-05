@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
+import { ArthurNoAccess } from "@/components/arthur/ArthurNoAccess";
 import { ArthurByline } from "@/components/arthur/ArthurByline";
 import { ArthurWorking } from "@/components/arthur/ArthurWorking";
 import { GlassPanel } from "@/components/ui/GlassPanel";
@@ -10,7 +11,7 @@ import { WEEKLY_COLLAPSE_KEY } from "@/components/dashboard/collapse-keys";
 import { CollapseToggle } from "@/components/dashboard/CollapseToggle";
 import { usePersistedCollapse } from "@/hooks/usePersistedCollapse";
 import { localDateKey } from "@/lib/local-date-key";
-import { apiFetch } from "@/lib/http/client";
+import { ApiError, apiFetch } from "@/lib/http/client";
 import { isWeeklyReviewReady } from "@/lib/weekly-review/ready-window";
 import type { WeeklyReviewResponse } from "@/lib/weekly-review/types";
 
@@ -63,6 +64,7 @@ export function WeeklyReviewCard({ onDismiss }: Props) {
   const [generated, setGenerated] = useState<WeeklyReviewResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
+  const [noAccess, setNoAccess] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const [collapsed, toggleCollapsed] = usePersistedCollapse(WEEKLY_COLLAPSE_KEY);
 
@@ -85,12 +87,14 @@ export function WeeklyReviewCard({ onDismiss }: Props) {
   const generate = useCallback(async () => {
     setLoading(true);
     setError(false);
+    setNoAccess(false);
     try {
       const { data } = await apiFetch<WeeklyReviewResponse>("/api/weekly-review", { method: "POST" });
       setGenerated(data);
       writeCache(data);
-    } catch {
-      setError(true);
+    } catch (caught) {
+      if (caught instanceof ApiError && caught.status === 403) setNoAccess(true);
+      else setError(true);
     } finally {
       setLoading(false);
     }
@@ -130,6 +134,8 @@ export function WeeklyReviewCard({ onDismiss }: Props) {
         </p>
       ) : loading ? (
         <ArthurWorking line="Looking back over your week, sir." />
+      ) : noAccess ? (
+        <ArthurNoAccess onRetry={generate} />
       ) : error ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-text-secondary">I could not prepare your weekly review, sir.</p>
