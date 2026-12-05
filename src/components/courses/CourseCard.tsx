@@ -59,6 +59,7 @@ export function CourseCard({ course, personName, personColor, preview = EMPTY_PR
         <Badge tone={course.reminders_enabled ? "ok" : "neutral"}>
           {course.reminders_enabled ? `Reminders ${formatLeadMinutes(course.reminder_lead_minutes)} lead` : "Reminders off"}
         </Badge>
+        {course.grade && <Badge tone="ok">{`Grade ${course.grade}`}</Badge>}
         <button
           type="button"
           onClick={() => setIsExpanded((value) => !value)}

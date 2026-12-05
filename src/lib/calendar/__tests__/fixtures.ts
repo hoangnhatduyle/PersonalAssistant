@@ -21,6 +21,8 @@ export function makeCourse(overrides: Partial<CourseRow> = {}): CourseRow {
     recurrence_end_date: null,
     location: null,
     instructor: null,
+    grade: null,
+    reflection: null,
     reminders_enabled: true,
     reminder_lead_minutes: 60,
     person_id: null,

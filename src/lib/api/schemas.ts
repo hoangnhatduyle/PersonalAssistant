@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { COURSE_GRADES, COURSE_REFLECTION_MAX_CHARS } from "@/lib/about/constants";
 import { KNOWLEDGE_MAX_PASTED_TEXT_CHARS, KNOWLEDGE_MAX_TITLE_CHARS } from "@/lib/knowledge/constants";
 import { MAX_SPEAK_TEXT_CHARS } from "@/lib/voice/constants";
 import { VOICE_PERSONA_IDS } from "@/lib/voice/realtime/personas";
@@ -83,6 +84,9 @@ const courseBaseSchema = z.object({
   reminders_enabled: z.boolean().optional(),
   reminder_lead_minutes: z.number().int().nonnegative().max(MAX_REMINDER_LEAD_MINUTES).optional(),
   person_id: z.uuid().nullable().optional(),
+  // How the course went (0067): null clears it.
+  grade: z.enum(COURSE_GRADES).nullable().optional(),
+  reflection: z.string().trim().max(COURSE_REFLECTION_MAX_CHARS).nullable().optional(),
 });
 
 const RECURRENCE_DATE_ORDER_CHECK = {

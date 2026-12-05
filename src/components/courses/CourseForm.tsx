@@ -13,6 +13,8 @@ import { ReminderLeadInput } from "@/components/ui/ReminderLeadInput";
 import { Button } from "@/components/ui/Button";
 import { RecurrencePicker } from "@/components/recurrence/RecurrencePicker";
 import { RecurrencePreview } from "@/components/recurrence/RecurrencePreview";
+import { Textarea } from "@/components/ui/Textarea";
+import { COURSE_GRADES, COURSE_REFLECTION_MAX_CHARS, type CourseGrade } from "@/lib/about/constants";
 
 type Props = {
   course?: CourseRow;
@@ -29,16 +31,30 @@ type Props = {
 // undefined at submit time so leaving an optional field blank actually omits it.
 const emptyToUndefined = (value: string) => (value === "" ? undefined : value);
 
+// A blank grade or reflection means "clear it".
+const blankToNull = (value: unknown) => (typeof value === "string" && value.trim() !== "" ? value : null);
+
 // A brand-new course (or one whose meeting_blocks is still empty) starts
 // with one blank block so the "01/ACTIVE DAYS" + "02/TIME WINDOW" sections
 // are visible immediately, matching the mockup, instead of an empty state
 // behind an "Add another time window" click.
 const DEFAULT_BLOCK = { days: [] as number[], startMinutes: 9 * 60, endMinutes: 9 * 60 + 50 };
 
+const validateCourse = zodResolver(coursePayloadSchema);
+
+// A course need not meet at set times (online, or no schedule entered): when no
+// time window has a day picked, it is saved with no meetings. A day-less window
+// beside a filled-in one is still reported, so nothing is dropped by surprise.
+const resolveCourse: typeof validateCourse = (values, context, options) => {
+  const blocks = values.meeting_blocks ?? [];
+  const hasNoDays = blocks.every((block) => block.days.length === 0);
+  return validateCourse(hasNoDays ? { ...values, meeting_blocks: [] } : values, context, options);
+};
+
 export function CourseForm({ course, defaultBlock, onSubmit, onCancel, submitLabel = "Save" }: Props) {
   const { data: people } = usePeople();
   const form = useForm<CoursePayload>({
-    resolver: zodResolver(coursePayloadSchema),
+    resolver: resolveCourse,
     defaultValues: {
       code: course?.code ?? undefined,
       name: course?.name ?? "",
@@ -51,6 +67,8 @@ export function CourseForm({ course, defaultBlock, onSubmit, onCancel, submitLab
       reminders_enabled: course?.reminders_enabled ?? true,
       reminder_lead_minutes: course?.reminder_lead_minutes ?? 60,
       person_id: course?.person_id ?? undefined,
+      grade: (course?.grade as CourseGrade | null | undefined) ?? null,
+      reflection: course?.reflection ?? null,
     },
   });
   const {
@@ -61,6 +79,8 @@ export function CourseForm({ course, defaultBlock, onSubmit, onCancel, submitLab
     formState: { errors, isSubmitting },
   } = form;
   const remindersEnabled = watch("reminders_enabled");
+  // Grades and reflections are about the account owner's own classes.
+  const isOwnCourse = !watch("person_id");
 
   return (
     <FormProvider {...form}>
@@ -106,6 +126,24 @@ export function CourseForm({ course, defaultBlock, onSubmit, onCancel, submitLab
             />
           </FormField>
         </div>
+
+        {isOwnCourse && (
+          <div className="grid gap-4 sm:grid-cols-[8rem_1fr]">
+            <FormField label="Grade" htmlFor="grade" error={errors.grade?.message}>
+              <Select id="grade" invalid={Boolean(errors.grade)} {...register("grade", { setValueAs: blankToNull })}>
+                <option value="">None yet</option>
+                {COURSE_GRADES.map((grade) => (
+                  <option key={grade} value={grade}>
+                    {grade}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
+            <FormField label="How it went" htmlFor="reflection" error={errors.reflection?.message}>
+              <Textarea id="reflection" rows={3} maxLength={COURSE_REFLECTION_MAX_CHARS} invalid={Boolean(errors.reflection)} {...register("reflection", { setValueAs: blankToNull })} />
+            </FormField>
+          </div>
+        )}
 
         <Checkbox label="Reminders enabled" {...register("reminders_enabled")} />
 

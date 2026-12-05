@@ -91,6 +91,11 @@ export const mailKeys = {
   triage: (scope?: "open" | "all") => [...mailKeys.all, "triage", ...(scope ? [scope] : [])] as const,
 };
 
+export const aboutKeys = {
+  all: ["about"] as const,
+  entries: () => [...aboutKeys.all, "entries"] as const,
+};
+
 export const libraryKeys = {
   all: ["library"] as const,
   posts: (filters?: object) => [...libraryKeys.all, "posts", filters ?? {}] as const,

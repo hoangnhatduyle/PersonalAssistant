@@ -34,6 +34,122 @@ export type Database = {
   }
   public: {
     Tables: {
+      about_entries: {
+        Row: {
+          category: string
+          created_at: string
+          deleted_at: string | null
+          details: string
+          end_date: string | null
+          gpa: number | null
+          id: string
+          source: string
+          start_date: string | null
+          status: string
+          title: string
+          updated_at: string
+          use_in_assistant: boolean
+          user_id: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          deleted_at?: string | null
+          details?: string
+          end_date?: string | null
+          gpa?: number | null
+          id?: string
+          source?: string
+          start_date?: string | null
+          status?: string
+          title: string
+          updated_at?: string
+          use_in_assistant?: boolean
+          user_id: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          deleted_at?: string | null
+          details?: string
+          end_date?: string | null
+          gpa?: number | null
+          id?: string
+          source?: string
+          start_date?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+          use_in_assistant?: boolean
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "about_entries_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      about_entry_tasks: {
+        Row: {
+          created_at: string
+          entry_id: string
+          task_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          entry_id: string
+          task_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          entry_id?: string
+          task_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "about_entry_tasks_entry_id_fkey"
+            columns: ["entry_id"]
+            isOneToOne: false
+            referencedRelation: "about_entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "about_entry_tasks_entry_id_fkey"
+            columns: ["entry_id"]
+            isOneToOne: false
+            referencedRelation: "active_about_entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "about_entry_tasks_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "active_tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "about_entry_tasks_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "about_entry_tasks_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       appointment_occurrence_status: {
         Row: {
           appointment_id: string
@@ -229,6 +345,7 @@ export type Database = {
           code: string | null
           created_at: string
           deleted_at: string | null
+          grade: string | null
           id: string
           instructor: string | null
           location: string | null
@@ -237,6 +354,7 @@ export type Database = {
           person_id: string | null
           recurrence_end_date: string | null
           recurrence_start_date: string | null
+          reflection: string | null
           reminder_lead_minutes: number
           reminders_enabled: boolean
           term: string | null
@@ -247,6 +365,7 @@ export type Database = {
           code?: string | null
           created_at?: string
           deleted_at?: string | null
+          grade?: string | null
           id?: string
           instructor?: string | null
           location?: string | null
@@ -255,6 +374,7 @@ export type Database = {
           person_id?: string | null
           recurrence_end_date?: string | null
           recurrence_start_date?: string | null
+          reflection?: string | null
           reminder_lead_minutes?: number
           reminders_enabled?: boolean
           term?: string | null
@@ -265,6 +385,7 @@ export type Database = {
           code?: string | null
           created_at?: string
           deleted_at?: string | null
+          grade?: string | null
           id?: string
           instructor?: string | null
           location?: string | null
@@ -273,6 +394,7 @@ export type Database = {
           person_id?: string | null
           recurrence_end_date?: string | null
           recurrence_start_date?: string | null
+          reflection?: string | null
           reminder_lead_minutes?: number
           reminders_enabled?: boolean
           term?: string | null
@@ -842,107 +964,6 @@ export type Database = {
           },
         ]
       }
-      library_recommender_letters: {
-        Row: {
-          created_at: string
-          id: string
-          notes: string
-          purpose: string
-          received_on: string | null
-          recommender_id: string
-          requested_on: string | null
-          status: string
-          updated_at: string
-          user_id: string
-        }
-        Insert: {
-          created_at?: string
-          id?: string
-          notes?: string
-          purpose: string
-          received_on?: string | null
-          recommender_id: string
-          requested_on?: string | null
-          status?: string
-          updated_at?: string
-          user_id: string
-        }
-        Update: {
-          created_at?: string
-          id?: string
-          notes?: string
-          purpose?: string
-          received_on?: string | null
-          recommender_id?: string
-          requested_on?: string | null
-          status?: string
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "library_recommender_letters_recommender_id_fkey"
-            columns: ["recommender_id"]
-            isOneToOne: false
-            referencedRelation: "library_recommenders"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "library_recommender_letters_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      library_recommenders: {
-        Row: {
-          affiliation: string
-          created_at: string
-          email: string
-          id: string
-          name: string
-          notes: string
-          relationship: string
-          status: string
-          updated_at: string
-          user_id: string
-        }
-        Insert: {
-          affiliation?: string
-          created_at?: string
-          email?: string
-          id?: string
-          name: string
-          notes?: string
-          relationship?: string
-          status?: string
-          updated_at?: string
-          user_id: string
-        }
-        Update: {
-          affiliation?: string
-          created_at?: string
-          email?: string
-          id?: string
-          name?: string
-          notes?: string
-          relationship?: string
-          status?: string
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "library_recommenders_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       library_interviews: {
         Row: {
           application_id: string
@@ -1317,6 +1338,107 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "library_posts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      library_recommender_letters: {
+        Row: {
+          created_at: string
+          id: string
+          notes: string
+          purpose: string
+          received_on: string | null
+          recommender_id: string
+          requested_on: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          notes?: string
+          purpose: string
+          received_on?: string | null
+          recommender_id: string
+          requested_on?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          notes?: string
+          purpose?: string
+          received_on?: string | null
+          recommender_id?: string
+          requested_on?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_recommender_letters_recommender_id_fkey"
+            columns: ["recommender_id"]
+            isOneToOne: false
+            referencedRelation: "library_recommenders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "library_recommender_letters_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      library_recommenders: {
+        Row: {
+          affiliation: string
+          created_at: string
+          email: string
+          id: string
+          name: string
+          notes: string
+          relationship: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          affiliation?: string
+          created_at?: string
+          email?: string
+          id?: string
+          name: string
+          notes?: string
+          relationship?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          affiliation?: string
+          created_at?: string
+          email?: string
+          id?: string
+          name?: string
+          notes?: string
+          relationship?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_recommenders_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
@@ -2404,6 +2526,65 @@ export type Database = {
       }
     }
     Views: {
+      active_about_entries: {
+        Row: {
+          category: string | null
+          created_at: string | null
+          deleted_at: string | null
+          details: string | null
+          end_date: string | null
+          gpa: number | null
+          id: string | null
+          source: string | null
+          start_date: string | null
+          status: string | null
+          title: string | null
+          updated_at: string | null
+          use_in_assistant: boolean | null
+          user_id: string | null
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string | null
+          deleted_at?: string | null
+          details?: string | null
+          end_date?: string | null
+          gpa?: number | null
+          id?: string | null
+          source?: string | null
+          start_date?: string | null
+          status?: string | null
+          title?: string | null
+          updated_at?: string | null
+          use_in_assistant?: boolean | null
+          user_id?: string | null
+        }
+        Update: {
+          category?: string | null
+          created_at?: string | null
+          deleted_at?: string | null
+          details?: string | null
+          end_date?: string | null
+          gpa?: number | null
+          id?: string | null
+          source?: string | null
+          start_date?: string | null
+          status?: string | null
+          title?: string | null
+          updated_at?: string | null
+          use_in_assistant?: boolean | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "about_entries_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       active_checklist_items: {
         Row: {
           created_at: string | null
@@ -2467,6 +2648,7 @@ export type Database = {
           code: string | null
           created_at: string | null
           deleted_at: string | null
+          grade: string | null
           id: string | null
           instructor: string | null
           location: string | null
@@ -2475,6 +2657,7 @@ export type Database = {
           person_id: string | null
           recurrence_end_date: string | null
           recurrence_start_date: string | null
+          reflection: string | null
           reminder_lead_minutes: number | null
           reminders_enabled: boolean | null
           term: string | null
@@ -2485,6 +2668,7 @@ export type Database = {
           code?: string | null
           created_at?: string | null
           deleted_at?: string | null
+          grade?: string | null
           id?: string | null
           instructor?: string | null
           location?: string | null
@@ -2493,6 +2677,7 @@ export type Database = {
           person_id?: string | null
           recurrence_end_date?: string | null
           recurrence_start_date?: string | null
+          reflection?: string | null
           reminder_lead_minutes?: number | null
           reminders_enabled?: boolean | null
           term?: string | null
@@ -2503,6 +2688,7 @@ export type Database = {
           code?: string | null
           created_at?: string | null
           deleted_at?: string | null
+          grade?: string | null
           id?: string | null
           instructor?: string | null
           location?: string | null
@@ -2511,6 +2697,7 @@ export type Database = {
           person_id?: string | null
           recurrence_end_date?: string | null
           recurrence_start_date?: string | null
+          reflection?: string | null
           reminder_lead_minutes?: number | null
           reminders_enabled?: boolean | null
           term?: string | null

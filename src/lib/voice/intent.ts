@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { loadAboutContext, type AboutContextEntry } from "@/lib/about/assistant-context";
 import type { Database } from "@/lib/supabase/types";
 import type { PendingMutation } from "@/lib/voice/mutations";
 import { getFirstOccurrenceEndOfDay } from "@/lib/deadlines/recurrence";
@@ -350,7 +351,21 @@ type ValidEvents = { validEvents: string[] };
 export interface EntityContext {
   // code is what a student says out loud ("PHYS 6540"); the name alone never
   // matches a spoken code, which once made a deadline create unresolvable.
-  courses: Array<{ id: string; code: string | null; name: string }>;
+  // term/dates/grade/reflection are present only when recorded.
+  courses: Array<{
+    id: string;
+    code: string | null;
+    name: string;
+    term?: string;
+    starts?: string;
+    ends?: string;
+    grade?: string;
+    reflection?: string;
+  }>;
+  // What the user wrote under "About me" (current and planned), see about/assistant-context.ts.
+  aboutEntries?: AboutContextEntry[];
+  /** Set when some of it did not fit: get_about has the rest. */
+  aboutTruncated?: boolean;
   // due_at/status/recurring: every occurrence of a repeating deadline is its
   // own row with the SAME title, so due date (and status) is what tells them
   // apart; `recurring` drives the cancel-scope question.
@@ -405,6 +420,27 @@ export interface EntityContext {
   people: Array<{ id: string; name: string; relationship: string | null }>;
 }
 
+/** A long reflection is cut here; get_about returns it whole. */
+const COURSE_REFLECTION_CONTEXT_CHARS = 300;
+
+type ContextCourseRow = Pick<
+  Database["public"]["Tables"]["courses"]["Row"],
+  "id" | "code" | "name" | "term" | "recurrence_start_date" | "recurrence_end_date" | "grade" | "reflection"
+>;
+
+function toContextCourse({ id, code, name, term, recurrence_start_date: starts, recurrence_end_date: ends, grade, reflection }: ContextCourseRow): EntityContext["courses"][number] {
+  return {
+    id,
+    code,
+    name,
+    ...(term ? { term } : {}),
+    ...(starts ? { starts } : {}),
+    ...(ends ? { ends } : {}),
+    ...(grade ? { grade } : {}),
+    ...(reflection ? { reflection: reflection.slice(0, COURSE_REFLECTION_CONTEXT_CHARS) } : {}),
+  };
+}
+
 export async function loadEntityContext(supabase: SupabaseClient<Database>, userId: string): Promise<EntityContext> {
   // person_id IS NULL excludes rows tagged to a tracked Person (0013_people.sql
   // -- e.g. a family member's courses/tasks/deadlines an account owner tracks
@@ -425,8 +461,9 @@ export async function loadEntityContext(supabase: SupabaseClient<Database>, user
     { data: appointments },
     { data: knowledgeSources },
     { data: people },
+    about,
   ] = await Promise.all([
-    supabase.from("courses").select("id, code, name").eq("user_id", userId).is("person_id", null).is("deleted_at", null),
+    supabase.from("courses").select("id, code, name, term, recurrence_start_date, recurrence_end_date, grade, reflection").eq("user_id", userId).is("person_id", null).is("deleted_at", null),
     supabase.from("deadlines").select("id, title, course_id, due_at, status, recurrence_days").eq("user_id", userId).is("person_id", null).is("deleted_at", null),
     supabase.from("tasks").select("id, title, list_id, status, completed_at").eq("user_id", userId).is("person_id", null).is("deleted_at", null),
     supabase.from("todo_lists").select("id, name, course_id").eq("user_id", userId).is("deleted_at", null),
@@ -436,9 +473,12 @@ export async function loadEntityContext(supabase: SupabaseClient<Database>, user
     supabase.from("appointments").select("id, title, date, time, event_status").eq("user_id", userId).neq("category", "Session").is("deleted_at", null),
     supabase.from("knowledge_sources").select("id, title").eq("user_id", userId).eq("status", "Ready"),
     supabase.from("people").select("id, name, relationship").eq("user_id", userId).is("deleted_at", null),
+    loadAboutContext(supabase, userId),
   ]);
   return {
-    courses: courses ?? [],
+    courses: (courses ?? []).map(toContextCourse),
+    ...(about.entries.length > 0 ? { aboutEntries: about.entries } : {}),
+    ...(about.truncated ? { aboutTruncated: true } : {}),
     // A repeating series adds one row per occurrence forever; its finished
     // (Completed/Cancelled) occurrences can never be acted on again, so they
     // stay out of every prompt. One-off deadlines are listed in every status,

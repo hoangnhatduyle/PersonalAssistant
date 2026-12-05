@@ -61,6 +61,8 @@ export function makeCourse(overrides: Partial<CourseRow> = {}): CourseRow {
     name: "Course",
     term: null,
     instructor: null,
+    grade: null,
+    reflection: null,
     location: null,
     meeting_blocks: [],
     person_id: null,

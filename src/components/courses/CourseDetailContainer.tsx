@@ -97,6 +97,8 @@ export function CourseDetailContainer({ courseId }: Props) {
             <p className="mt-1 text-sm text-text-secondary">{formatBlocksSummary(course.meeting_blocks)}</p>
             {course.location && <p className="text-sm text-text-secondary">{course.location}</p>}
             {course.instructor && <p className="text-sm text-text-secondary">{course.instructor}</p>}
+            {course.grade && <p className="mt-1 font-mono text-xs uppercase tracking-wide text-text-eyebrow">Grade {course.grade}</p>}
+            {course.reflection && <p className="mt-1 whitespace-pre-wrap text-sm text-text-secondary">{course.reflection}</p>}
           </div>
           <Badge tone={course.reminders_enabled ? "ok" : "neutral"}>
             {course.reminders_enabled ? `Reminders ${formatLeadMinutes(course.reminder_lead_minutes)} lead` : "Reminders off"}
