@@ -1,11 +1,8 @@
-import { HandsFreeVoiceToggleCard } from "@/components/settings/HandsFreeVoiceToggleCard";
 import { TimeZoneCard } from "@/components/settings/TimeZoneCard";
-import { ReminderCadenceCard } from "@/components/settings/ReminderCadenceCard";
 import { ReminderNotificationsCard } from "@/components/settings/ReminderNotificationsCard";
 import { PeopleManagementCard } from "@/components/settings/PeopleManagementCard";
 import { AppUpdatesCard } from "@/components/settings/AppUpdatesCard";
-import { VoicePersonaCard } from "@/components/settings/VoicePersonaCard";
-import { CallDiagnosticsToggleCard } from "@/components/settings/CallDiagnosticsToggleCard";
+import { VoiceSettingsCard } from "@/components/settings/VoiceSettingsCard";
 
 export function SettingsPageContainer() {
   return (
@@ -16,11 +13,8 @@ export function SettingsPageContainer() {
         </h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <TimeZoneCard />
-          <ReminderCadenceCard />
           <ReminderNotificationsCard />
-          <HandsFreeVoiceToggleCard />
-          <CallDiagnosticsToggleCard />
-          <VoicePersonaCard />
+          <VoiceSettingsCard />
         </div>
       </section>
 

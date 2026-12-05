@@ -45,7 +45,7 @@ import {
 } from "@/lib/voice/tools";
 import { isBareAcknowledgement } from "@/lib/voice/spoken-input";
 import { ASSISTANT_IDENTITY } from "@/lib/brand";
-import { loadPushToTalkManner } from "@/lib/voice/push-to-talk-manner";
+import { PUSH_TO_TALK_BUTLER_MANNER } from "@/lib/voice/push-to-talk-manner";
 import { runAboutLookup } from "@/lib/voice/about-lookup";
 import { ABOUT_CATEGORIES } from "@/lib/about/constants";
 
@@ -592,16 +592,15 @@ const FINALIZING_TOOL_NAMES = new Set<ToolName>(["respond_to_user", "propose_mut
  */
 export const runConversationTurn: RunConversationTurnFn = async (supabase, userId, transcript, conversationId) => {
   const now = new Date();
-  const [history, timezone, context, todaySchedule, draft, manner] = await Promise.all([
+  const [history, timezone, context, todaySchedule, draft] = await Promise.all([
     loadConversationHistory(supabase, userId, conversationId),
     loadUserTimezone(supabase, userId),
     loadEntityContext(supabase, userId),
     loadSchedule(supabase, userId, "today", now),
     loadDraftMutation(supabase, userId, conversationId),
-    loadPushToTalkManner(supabase, userId),
   ]);
 
-  const instructions = [CONVERSATION_SYSTEM_PROMPT, manner].filter(Boolean).join("\n\n");
+  const instructions = `${CONVERSATION_SYSTEM_PROMPT}\n\n${PUSH_TO_TALK_BUTLER_MANNER}`;
   const input: OpenAI.Responses.ResponseInputItem[] = [
     { role: "developer", content: buildTurnContext(now, timezone, context, toScheduleToolPayload(todaySchedule), draft) },
     ...history.map((turn): OpenAI.Responses.EasyInputMessage => ({ role: turn.role, content: turn.content })),

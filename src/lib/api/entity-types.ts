@@ -1,5 +1,4 @@
 import type { Database } from "@/lib/supabase/types";
-import type { VoicePersonaId } from "@/lib/voice/realtime/personas";
 import type { MeetingBlock } from "@/lib/calendar/recurrence";
 import type { LabelColorToken } from "@/lib/label-colors";
 import type { ApplicationStatus } from "@/lib/library/application-status";
@@ -136,7 +135,6 @@ export interface KnowledgeSourceContent {
 // id-addressed route) and updated_at is null when the row has never been
 // saved (GET returns column defaults without creating a row).
 export interface UserPreferences {
-  default_reminder_lead_minutes: number;
   quiet_hours_start: string | null;
   quiet_hours_end: string | null;
   /** IANA time zone name (e.g. "America/Chicago") — the frame of reference for quiet_hours_start/end. */
@@ -150,8 +148,6 @@ export interface UserPreferences {
   speak_suggestions_aloud: boolean;
   /** The account owner's own display color (#RRGGBB) for Calendar/Courses; null = never chosen, built-in colors apply. */
   owner_color: string | null;
-  /** Which voice + speaking style the live call uses; an id from lib/voice/realtime/personas.ts. */
-  voice_persona: VoicePersonaId;
   updated_at: string | null;
 }
 
@@ -165,7 +161,6 @@ export interface UserPreferences {
 // finding: this exact hand-duplication is a drift risk if only informally
 // commented.
 export const DEFAULT_USER_PREFERENCES: UserPreferences = {
-  default_reminder_lead_minutes: 60,
   quiet_hours_start: null,
   quiet_hours_end: null,
   timezone: "UTC",
@@ -174,7 +169,6 @@ export const DEFAULT_USER_PREFERENCES: UserPreferences = {
   hands_free_voice_enabled: false,
   speak_suggestions_aloud: false,
   owner_color: null,
-  voice_persona: "classic",
   updated_at: null,
 };
 

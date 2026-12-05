@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { pickJarvisGreeting } from "../jarvis-greetings";
-import { VOICE_PERSONAS } from "../personas";
+import { ARTHUR_PERSONA } from "../personas";
 
 const at = (iso: string) => new Date(iso);
 
@@ -19,8 +19,7 @@ describe("pickJarvisGreeting", () => {
     for (const line of lines) expect(line).toMatch(/sir/i);
   });
 
-  it("is what the Jarvis preset opens a call with", () => {
-    expect(VOICE_PERSONAS.jarvis.greeting?.(at("2026-12-04T13:00:00Z"), "America/Detroit")).toMatch(/sir/i);
-    expect(VOICE_PERSONAS.classic.greeting).toBeUndefined();
+  it("is what Arthur opens a call with", () => {
+    expect(ARTHUR_PERSONA.greeting(at("2026-12-04T13:00:00Z"), "America/Detroit")).toMatch(/sir/i);
   });
 });

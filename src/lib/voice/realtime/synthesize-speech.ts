@@ -1,7 +1,14 @@
 import { ElevenLabsClient } from "@elevenlabs/elevenlabs-js";
 import OpenAI from "openai";
 import { requireEnv } from "@/lib/env";
-import { CALL_SPEECH_SAMPLE_RATE, JARVIS_ELEVENLABS_MODEL, JARVIS_ELEVENLABS_VOICE_ID } from "@/lib/voice/realtime/external-voice";
+import {
+  CALL_SPEECH_SAMPLE_RATE,
+  JARVIS_BACKUP_INSTRUCTIONS,
+  JARVIS_BACKUP_VOICE,
+  JARVIS_ELEVENLABS_MODEL,
+  JARVIS_ELEVENLABS_VOICE_ID,
+  JARVIS_ELEVENLABS_VOICE_SETTINGS,
+} from "@/lib/voice/realtime/external-voice";
 
 export interface CallSpeech {
   /** Raw 16-bit little-endian mono PCM at CALL_SPEECH_SAMPLE_RATE. */
@@ -15,15 +22,15 @@ async function withElevenLabs(text: string): Promise<Buffer> {
     text,
     modelId: JARVIS_ELEVENLABS_MODEL,
     outputFormat: `pcm_${CALL_SPEECH_SAMPLE_RATE}`,
-    voiceSettings: { stability: 0.6, similarityBoost: 0.8, speed: 0.95 },
+    voiceSettings: JARVIS_ELEVENLABS_VOICE_SETTINGS,
   });
   return Buffer.from(await new Response(stream).arrayBuffer());
 }
 
-/** The backup when ElevenLabs fails (out of credits, outage): the preset's OpenAI voice, so the call keeps talking. */
+/** The backup when ElevenLabs fails (out of credits, outage): Arthur's OpenAI voice, so the call keeps talking. */
 async function withOpenAI(text: string): Promise<Buffer> {
   const openai = new OpenAI({ apiKey: requireEnv("OPENAI_API_KEY") });
-  const response = await openai.audio.speech.create({ model: "gpt-4o-mini-tts", voice: "cedar", input: text, instructions: "A composed British butler: calm, precise and understated.", response_format: "pcm" });
+  const response = await openai.audio.speech.create({ model: "gpt-4o-mini-tts", voice: JARVIS_BACKUP_VOICE, input: text, instructions: JARVIS_BACKUP_INSTRUCTIONS, response_format: "pcm" });
   return Buffer.from(await response.arrayBuffer());
 }
 

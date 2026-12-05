@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ToastProvider } from "@/components/ui/Toast";
@@ -83,7 +83,8 @@ vi.mock("@/hooks/useAutoStopRecorder", () => ({
   },
 }));
 
-vi.mock("@/hooks/useSettings", () => ({ useSettings: () => ({ data: { hands_free_voice_enabled: false } }) }));
+const settings = vi.hoisted(() => ({ handsFree: false }));
+vi.mock("@/hooks/useSettings", () => ({ useSettings: () => ({ data: { hands_free_voice_enabled: settings.handsFree } }) }));
 vi.mock("@/hooks/usePersonalizationSuggestions", () => ({ usePersonalizationSuggestions: () => ({ refetch: vi.fn() }) }));
 vi.mock("@/hooks/useReviewSuggestionsAloud", () => ({ useReviewSuggestionsAloud: () => ({ start: vi.fn(), isActive: false }) }));
 vi.mock("@/hooks/useResetVoiceConversation", () => ({ useResetVoiceConversation: () => ({ mutate: vi.fn(), isPending: false }) }));
@@ -147,5 +148,36 @@ describe("CaptureChannel — voice confirmation mic-arm race (regression, 2026-0
     // set, and ConfirmationBar starts listening for a spoken yes/no.
     await waitFor(() => expect(screen.queryByText("Reading that back…")).not.toBeInTheDocument());
     await waitFor(() => expect(confirmStart).toHaveBeenCalledTimes(1));
+  });
+});
+
+describe("CaptureChannel — hands-free", () => {
+  beforeEach(() => {
+    micOnComplete = null;
+    micStart.mockClear();
+    voiceTurnMutateAsync.mockReset();
+    speakMutateAsync.mockClear();
+    settings.handsFree = true;
+  });
+  afterEach(() => {
+    settings.handsFree = false;
+  });
+
+  it("re-arms the mic only after a spoken reply that asks for more has finished playing", async () => {
+    voiceTurnMutateAsync.mockResolvedValue({ state: "Responded", sessionId: "session-2", message: "Which course, sir?", needsFollowUp: true });
+    renderCaptureChannel();
+
+    await act(async () => {
+      micOnComplete!(new Blob(["fake audio"], { type: "audio/webm" }));
+    });
+    await waitFor(() => expect(speakMutateAsync).toHaveBeenCalledWith("Which course, sir?"));
+    expect(micStart).not.toHaveBeenCalled();
+
+    await act(async () => {
+      resolveSpeak();
+      await Promise.resolve();
+    });
+
+    await waitFor(() => expect(micStart).toHaveBeenCalledTimes(1), { timeout: 3000 });
   });
 });

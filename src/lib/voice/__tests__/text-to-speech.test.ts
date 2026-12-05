@@ -20,7 +20,8 @@ vi.mock("openai", () => ({
   }),
 }));
 
-import { synthesizeSpeechStream } from "../text-to-speech";
+import { JARVIS_ELEVENLABS_MODEL, JARVIS_ELEVENLABS_VOICE_ID } from "../realtime/external-voice";
+import { synthesizeSpeech, synthesizeSpeechStream } from "../text-to-speech";
 
 function streamFromChunks(chunks: Uint8Array[]): ReadableStream<Uint8Array> {
   return new ReadableStream({
@@ -66,44 +67,56 @@ async function readAll(stream: ReadableStream<Uint8Array>): Promise<Uint8Array[]
   return chunks;
 }
 
+const arthurBackup = expect.objectContaining({ voice: "cedar", instructions: expect.stringMatching(/British butler/), response_format: "mp3" });
+const arthurVoice = expect.objectContaining({ modelId: JARVIS_ELEVENLABS_MODEL, outputFormat: "mp3_44100_128" });
+
+beforeEach(() => {
+  vi.stubEnv("ELEVENLABS_API_KEY", "test-elevenlabs-key");
+  vi.stubEnv("OPENAI_API_KEY", "test-openai-key");
+  vi.stubEnv("REALTIME_JARVIS_VOICE", "elevenlabs");
+  mocks.elevenLabsConvert.mockReset();
+  mocks.openAISpeechCreate.mockReset();
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
 describe("synthesizeSpeechStream", () => {
-  beforeEach(() => {
-    vi.stubEnv("ELEVENLABS_API_KEY", "test-elevenlabs-key");
-    vi.stubEnv("OPENAI_API_KEY", "test-openai-key");
-    mocks.elevenLabsConvert.mockReset();
-    mocks.openAISpeechCreate.mockReset();
-  });
-
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
-
-  it("returns the ElevenLabs stream directly when the first chunk is read successfully", async () => {
-    vi.stubEnv("TTS_PROVIDER", "elevenlabs");
+  it("speaks with Arthur's ElevenLabs voice, as on calls", async () => {
     mocks.elevenLabsConvert.mockResolvedValue(streamFromChunks([new Uint8Array([1, 2])]));
 
     const stream = await synthesizeSpeechStream("hello");
 
     await expect(readAll(stream)).resolves.toEqual([new Uint8Array([1, 2])]);
+    expect(mocks.elevenLabsConvert).toHaveBeenCalledWith(JARVIS_ELEVENLABS_VOICE_ID, arthurVoice);
     expect(mocks.openAISpeechCreate).not.toHaveBeenCalled();
   });
 
-  it("falls back to OpenAI when the first ElevenLabs chunk fails to arrive", async () => {
-    vi.stubEnv("TTS_PROVIDER", "elevenlabs");
+  it("ignores the retired TTS_PROVIDER and ELEVENLABS_VOICE_ID settings", async () => {
+    vi.stubEnv("TTS_PROVIDER", "openai");
+    vi.stubEnv("ELEVENLABS_VOICE_ID", "someone-else");
+    mocks.elevenLabsConvert.mockResolvedValue(streamFromChunks([new Uint8Array([1])]));
+
+    await readAll(await synthesizeSpeechStream("hello"));
+
+    expect(mocks.elevenLabsConvert).toHaveBeenCalledWith(JARVIS_ELEVENLABS_VOICE_ID, arthurVoice);
+  });
+
+  it("falls back to the backup butler voice when the first ElevenLabs chunk fails to arrive", async () => {
     mocks.elevenLabsConvert.mockResolvedValue(streamFailingOnFirstRead());
     mocks.openAISpeechCreate.mockResolvedValue({ body: streamFromChunks([new Uint8Array([9])]) } as unknown as Response);
-    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
 
     const stream = await synthesizeSpeechStream("hello");
 
     await expect(readAll(stream)).resolves.toEqual([new Uint8Array([9])]);
-    expect(mocks.openAISpeechCreate).toHaveBeenCalledTimes(1);
-    expect(consoleErrorSpy).toHaveBeenCalledWith("ElevenLabs streaming TTS failed before first byte, falling back to OpenAI:", expect.any(String));
-    consoleErrorSpy.mockRestore();
+    expect(mocks.openAISpeechCreate).toHaveBeenCalledWith(arthurBackup);
+    expect(log).toHaveBeenCalledWith("ElevenLabs streaming TTS failed before first byte, falling back to OpenAI:", expect.any(String));
   });
 
   it("does not fall back once a chunk has already been yielded — a later read failure just propagates", async () => {
-    vi.stubEnv("TTS_PROVIDER", "elevenlabs");
     mocks.elevenLabsConvert.mockResolvedValue(streamFailingOnSecondRead(new Uint8Array([1])));
 
     const stream = await synthesizeSpeechStream("hello");
@@ -112,20 +125,39 @@ describe("synthesizeSpeechStream", () => {
     expect(mocks.openAISpeechCreate).not.toHaveBeenCalled();
   });
 
-  it("uses OpenAI directly, never touching ElevenLabs, when TTS_PROVIDER is not elevenlabs", async () => {
-    vi.stubEnv("TTS_PROVIDER", "openai");
+  it("uses the butler voice from OpenAI, never touching ElevenLabs, when the ElevenLabs switch is off", async () => {
+    vi.stubEnv("REALTIME_JARVIS_VOICE", "");
     mocks.openAISpeechCreate.mockResolvedValue({ body: streamFromChunks([new Uint8Array([5])]) } as unknown as Response);
 
     const stream = await synthesizeSpeechStream("hello");
 
     await expect(readAll(stream)).resolves.toEqual([new Uint8Array([5])]);
+    expect(mocks.openAISpeechCreate).toHaveBeenCalledWith(arthurBackup);
     expect(mocks.elevenLabsConvert).not.toHaveBeenCalled();
   });
 
   it("throws when the OpenAI response has no body", async () => {
-    vi.stubEnv("TTS_PROVIDER", "openai");
+    vi.stubEnv("REALTIME_JARVIS_VOICE", "");
     mocks.openAISpeechCreate.mockResolvedValue({ body: null } as unknown as Response);
 
     await expect(synthesizeSpeechStream("hello")).rejects.toThrow(/no body/);
+  });
+});
+
+describe("synthesizeSpeech (buffered)", () => {
+  it("returns Arthur's ElevenLabs audio", async () => {
+    mocks.elevenLabsConvert.mockResolvedValue(streamFromChunks([new Uint8Array([1]), new Uint8Array([2])]));
+
+    await expect(synthesizeSpeech("hello")).resolves.toEqual(Buffer.from([1, 2]));
+    expect(mocks.elevenLabsConvert).toHaveBeenCalledWith(JARVIS_ELEVENLABS_VOICE_ID, arthurVoice);
+  });
+
+  it("falls back to the backup butler voice when ElevenLabs fails, e.g. out of credits", async () => {
+    mocks.elevenLabsConvert.mockRejectedValue(new Error("quota_exceeded"));
+    mocks.openAISpeechCreate.mockResolvedValue(new Response(new Uint8Array([7])));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    await expect(synthesizeSpeech("hello")).resolves.toEqual(Buffer.from([7]));
+    expect(mocks.openAISpeechCreate).toHaveBeenCalledWith(arthurBackup);
   });
 });

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { PUSH_TO_TALK_BUTLER_MANNER } from "@/lib/voice/push-to-talk-manner";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/types";
 import { loadSchedule } from "@/lib/voice/schedule-loader";
@@ -433,7 +434,7 @@ describe("runConversationTurn", () => {
 
     expect(loadSchedule).toHaveBeenCalledWith(fakeSupabase, "user-1", "today", expect.any(Date));
     const [firstCallArgs] = mocks.responsesCreate.mock.calls[0];
-    expect(firstCallArgs.instructions).toBe(CONVERSATION_SYSTEM_PROMPT);
+    expect(firstCallArgs.instructions).toBe(`${CONVERSATION_SYSTEM_PROMPT}\n\n${PUSH_TO_TALK_BUTLER_MANNER}`);
     expect(firstCallArgs.instructions).not.toContain("Current time:");
     expect(firstCallArgs.instructions).toContain("never call get_schedule for today again");
     expect(firstCallArgs.instructions).toContain("rank 1–3 items and say what has to slip");

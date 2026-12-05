@@ -19,7 +19,7 @@ vi.mock("@/lib/voice/schedule-loader", () => ({
 }));
 
 const { buildCallInstructions } = await import("../session-state");
-const { VOICE_PERSONAS } = await import("../personas");
+const { ARTHUR_PERSONA } = await import("../personas");
 
 const supabaseWithPersona = () =>
   ({
@@ -27,17 +27,11 @@ const supabaseWithPersona = () =>
   }) as never;
 
 describe("buildCallInstructions", () => {
-  it("uses the saved persona's voice and puts its tone in the instructions", async () => {
-    loaded.persona = "jarvis";
-    const { voice, instructions } = await buildCallInstructions(supabaseWithPersona(), "u-1");
-    expect(voice).toBe(VOICE_PERSONAS.jarvis.voice);
-    expect(instructions).toContain(VOICE_PERSONAS.jarvis.tone);
-  });
-
-  it("falls back to the classic voice, with no added tone, when the user has never saved a preference", async () => {
-    loaded.persona = null;
-    const { voice, instructions } = await buildCallInstructions(supabaseWithPersona(), "u-1");
-    expect(voice).toBe(VOICE_PERSONAS.classic.voice);
-    expect(instructions).not.toContain("SPEAKING STYLE");
+  it.each(["jarvis", "classic", "coach", null])("always speaks as Arthur, whatever voice was saved before (%s)", async (persona) => {
+    loaded.persona = persona;
+    const { voice, instructions, greeting } = await buildCallInstructions(supabaseWithPersona(), "u-1");
+    expect(voice).toBe(ARTHUR_PERSONA.voice);
+    expect(instructions).toContain(ARTHUR_PERSONA.tone);
+    expect(greeting).toMatch(/sir/i);
   });
 });

@@ -6,7 +6,6 @@ import { ArthurWorking } from "@/components/arthur/ArthurWorking";
 import { GlassPanel } from "@/components/ui/GlassPanel";
 import { Button } from "@/components/ui/Button";
 import { useSettings } from "@/hooks/useSettings";
-import { useSpeakVoiceResponse } from "@/hooks/useSpeakVoiceResponse";
 import { WEEKLY_COLLAPSE_KEY } from "@/components/dashboard/collapse-keys";
 import { CollapseToggle } from "@/components/dashboard/CollapseToggle";
 import { usePersistedCollapse } from "@/hooks/usePersistedCollapse";
@@ -68,7 +67,6 @@ export function WeeklyReviewCard({ onDismiss }: Props) {
   const [collapsed, toggleCollapsed] = usePersistedCollapse(WEEKLY_COLLAPSE_KEY);
 
   const { data: settings } = useSettings();
-  const { speak, isPending: isSpeaking } = useSpeakVoiceResponse();
 
   // localStorage and the clock are client-only; reading them through
   // useSyncExternalStore keeps the server render and first client render
@@ -140,12 +138,7 @@ export function WeeklyReviewCard({ onDismiss }: Props) {
           </Button>
         </div>
       ) : review ? (
-        <ReviewBody
-          review={review}
-          isSpeaking={isSpeaking}
-          onSpeak={() => speak([review.narrative, ...review.recommendations].join(" "))}
-          onRefresh={generate}
-        />
+        <ReviewBody review={review} onRefresh={generate} />
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-text-secondary">Shall I look over how last week went, and what next week holds?</p>
@@ -170,13 +163,9 @@ function Stat({ label, value, caption, urgent = false }: { label: string; value:
 
 function ReviewBody({
   review,
-  isSpeaking,
-  onSpeak,
   onRefresh,
 }: {
   review: WeeklyReviewResponse;
-  isSpeaking: boolean;
-  onSpeak: () => void;
   onRefresh: () => void;
 }) {
   const { lastWeek, pending, nextWeek } = review.data;
@@ -259,9 +248,6 @@ function ReviewBody({
       )}
 
       <div className="flex items-center gap-2">
-        <Button size="sm" variant="secondary" isLoading={isSpeaking} onClick={onSpeak}>
-          Read aloud
-        </Button>
         <Button size="sm" variant="ghost" onClick={onRefresh}>
           Refresh
         </Button>

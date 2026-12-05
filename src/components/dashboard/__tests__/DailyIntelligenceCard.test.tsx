@@ -7,14 +7,11 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/http/client")>()),
   apiFetch,
 }));
-vi.mock("@/hooks/useSettings", () => ({ useSettings: () => ({ data: { hands_free_voice_enabled: false } }) }));
-vi.mock("@/hooks/useSpeakVoiceResponse", () => ({ useSpeakVoiceResponse: () => ({ speak: vi.fn(), isPending: false }) }));
 vi.mock("@/hooks/useCourses", () => ({ useCourses: () => ({ data: { rows: [] } }) }));
 vi.mock("@/hooks/useTasks", () => ({ useTasks: () => ({ data: { rows: [] } }) }));
 vi.mock("@/hooks/usePersonalizationSuggestions", () => ({
   usePersonalizationSuggestions: () => ({ data: { rows: [] }, refetch: async () => ({ data: { rows: [] } }) }),
 }));
-vi.mock("@/hooks/useReviewSuggestionsAloud", () => ({ useReviewSuggestionsAloud: () => ({ start: vi.fn(), isActive: false }) }));
 
 import { DailyIntelligenceCard } from "@/components/dashboard/DailyIntelligenceCard";
 import { resetPersistedCollapseMemory } from "@/hooks/usePersistedCollapse";
@@ -81,5 +78,12 @@ describe("DailyIntelligenceCard as Arthur's report", () => {
     deliver({ data: { narrative: "All quiet.", workload: { tone: "ok", message: "Light day." } } });
     expect(await screen.findByText("All quiet.")).toBeInTheDocument();
     expect(screen.getByText("Arthur reports")).toBeInTheDocument();
+  });
+
+  it("offers no Read aloud: the briefing is there to be read", () => {
+    localStorage.setItem("cadence.intelligence", JSON.stringify({ ...CACHE, cachedOn: localDateKey(new Date()) }));
+    renderWithProviders(<DailyIntelligenceCard />);
+    expect(screen.getByRole("button", { name: "Refresh" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Read aloud" })).not.toBeInTheDocument();
   });
 });

@@ -252,14 +252,8 @@ describe("userPreferencesPatchSchema", () => {
     expect(userPreferencesPatchSchema.safeParse({}).success).toBe(true);
   });
 
-  it("rejects an out-of-range default_reminder_lead_minutes", () => {
-    expect(userPreferencesPatchSchema.safeParse({ default_reminder_lead_minutes: -1 }).success).toBe(false);
-    expect(userPreferencesPatchSchema.safeParse({ default_reminder_lead_minutes: 43201 }).success).toBe(false);
-  });
-
-  it("accepts lead times up to 30 days (43200 minutes)", () => {
-    expect(userPreferencesPatchSchema.safeParse({ default_reminder_lead_minutes: 4320 }).success).toBe(true);
-    expect(userPreferencesPatchSchema.safeParse({ default_reminder_lead_minutes: 43200 }).success).toBe(true);
+  it("drops the retired voice choice and default lead time, so neither can be written any more", () => {
+    expect(userPreferencesPatchSchema.parse({ voice_persona: "calm", default_reminder_lead_minutes: 60 })).toEqual({});
   });
 
   it("accepts a hex owner_color, or null to clear it, and rejects anything else", () => {

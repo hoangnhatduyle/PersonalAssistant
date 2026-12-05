@@ -6,12 +6,9 @@ import { ArthurWorking } from "@/components/arthur/ArthurWorking";
 import { GlassPanel } from "@/components/ui/GlassPanel";
 import { Button } from "@/components/ui/Button";
 import { PersonalizationSuggestionCard } from "@/components/personalization/PersonalizationSuggestionCard";
-import { useSettings } from "@/hooks/useSettings";
-import { useSpeakVoiceResponse } from "@/hooks/useSpeakVoiceResponse";
 import { useCourses } from "@/hooks/useCourses";
 import { useTasks } from "@/hooks/useTasks";
 import { usePersonalizationSuggestions } from "@/hooks/usePersonalizationSuggestions";
-import { useReviewSuggestionsAloud } from "@/hooks/useReviewSuggestionsAloud";
 import { resolveTargetTitle } from "@/lib/personalization/target-title";
 import { toneClasses } from "@/lib/status-colors";
 import { DAILY_COLLAPSE_KEY } from "@/components/dashboard/collapse-keys";
@@ -64,14 +61,9 @@ export function DailyIntelligenceCard({ onDismiss }: Props = {}) {
   const [error, setError] = useState(false);
   const [collapsed, toggleCollapsed] = usePersistedCollapse(DAILY_COLLAPSE_KEY);
 
-  const { data: settings } = useSettings();
-  const { speak, isPending: isSpeaking } = useSpeakVoiceResponse();
   const { data: suggestions, refetch: refetchSuggestions } = usePersonalizationSuggestions({ status: ["pending"] });
   const { data: courses } = useCourses();
   const { data: tasks } = useTasks();
-  const reviewAloud = useReviewSuggestionsAloud();
-
-  const isHandsFree = settings?.hands_free_voice_enabled;
 
   const fetchIntelligence = useCallback(async () => {
     setLoading(true);
@@ -83,17 +75,13 @@ export function DailyIntelligenceCard({ onDismiss }: Props = {}) {
       setCachedIntelligence({ narrative: data.narrative, workload: data.workload, cachedOn: localDateKey(new Date()) });
 
       // Refetch live suggestion list so Apply/Dismiss state is current
-      const { data: fresh } = await refetchSuggestions();
-
-      if (isHandsFree && fresh && fresh.rows.length > 0) {
-        await reviewAloud.start(fresh.rows);
-      }
+      await refetchSuggestions();
     } catch {
       setError(true);
     } finally {
       setLoading(false);
     }
-  }, [refetchSuggestions, reviewAloud, isHandsFree]);
+  }, [refetchSuggestions]);
 
   // The cache lives in localStorage, which can't be read during SSR/hydration without a markup mismatch,
   // so it is adopted once after mount.
@@ -178,15 +166,7 @@ export function DailyIntelligenceCard({ onDismiss }: Props = {}) {
 
           {/* Action bar */}
           <div className="flex items-center gap-2">
-            <Button size="sm" variant="secondary" isLoading={isSpeaking} onClick={() => speak(narrative)}>
-              Read aloud
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              isLoading={reviewAloud.isActive}
-              onClick={fetchIntelligence}
-            >
+            <Button size="sm" variant="ghost" onClick={fetchIntelligence}>
               Refresh
             </Button>
           </div>

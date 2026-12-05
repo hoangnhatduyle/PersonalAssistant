@@ -11,8 +11,6 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 
 const settings = vi.hoisted(() => ({ value: { timezone: "UTC" } as Record<string, unknown> }));
 vi.mock("@/hooks/useSettings", () => ({ useSettings: () => ({ data: settings.value }) }));
-const speak = vi.hoisted(() => vi.fn());
-vi.mock("@/hooks/useSpeakVoiceResponse", () => ({ useSpeakVoiceResponse: () => ({ speak, isPending: false }) }));
 
 import { WeeklyReviewCard } from "@/components/dashboard/WeeklyReviewCard";
 import { resetPersistedCollapseMemory } from "@/hooks/usePersistedCollapse";
@@ -41,7 +39,6 @@ function makeReview(overrides: Partial<WeeklyReviewResponse> = {}): WeeklyReview
 
 beforeEach(() => {
   apiFetch.mockReset();
-  speak.mockReset();
   localStorage.clear();
   resetPersistedCollapseMemory();
   settings.value = { timezone: "UTC" };
@@ -125,13 +122,13 @@ describe("WeeklyReviewCard", () => {
     expect(await screen.findByText("You finished 5 items last week.")).toBeInTheDocument();
   });
 
-  it("always offers Read aloud, with no setting to turn it on, and speaks the narrative plus recommendations", async () => {
+  it("offers no Read aloud: the review is there to be read", async () => {
     apiFetch.mockResolvedValueOnce({ data: makeReview() });
     renderWithProviders(<WeeklyReviewCard />);
     fireEvent.click(screen.getByRole("button", { name: "Ask Arthur for the weekly review" }));
 
-    fireEvent.click(await screen.findByRole("button", { name: "Read aloud" }));
-    expect(speak).toHaveBeenCalledWith(expect.stringContaining("You finished 5 items last week. Clear or reschedule"));
+    expect(await screen.findByRole("button", { name: "Refresh" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Read aloud" })).not.toBeInTheDocument();
   });
 
   it("highlights itself as ready on Sunday evening", () => {

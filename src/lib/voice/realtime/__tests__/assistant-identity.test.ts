@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CONVERSATION_SYSTEM_PROMPT } from "@/lib/voice/conversation-core";
 import { classifyYesNo } from "@/lib/voice/yes-no";
 import { pickJarvisGreeting } from "../jarvis-greetings";
-import { VOICE_PERSONAS } from "../personas";
+import { ARTHUR_PERSONA } from "../personas";
 import { buildSessionConfig } from "../session-config";
 
 describe("the assistant is Arthur", () => {
@@ -11,11 +11,10 @@ describe("the assistant is Arthur", () => {
     expect(CONVERSATION_SYSTEM_PROMPT).toMatch(/never talk about Arthur as someone else/i);
   });
 
-  it("labels the former Jarvis preset Arthur, keeping its saved id", () => {
-    expect(VOICE_PERSONAS.jarvis.id).toBe("jarvis");
-    expect(VOICE_PERSONAS.jarvis.label).toBe("Arthur");
-    expect(VOICE_PERSONAS.jarvis.tone).not.toMatch(/J\.A\.R\.V\.I\.S/);
-    expect(VOICE_PERSONAS.jarvis.tone).toContain("Arthur, sir.");
+  it("calls the former Jarvis preset Arthur, keeping its saved id", () => {
+    expect(ARTHUR_PERSONA.id).toBe("jarvis");
+    expect(ARTHUR_PERSONA.tone).not.toMatch(/J\.A\.R\.V\.I\.S/);
+    expect(ARTHUR_PERSONA.tone).toContain("Arthur, sir.");
   });
 
   it("introduces itself by name in some greetings, not all", () => {

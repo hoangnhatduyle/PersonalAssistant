@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { COMPANION_MANNER, COMPANION_REPLY_MAX_WORDS } from "../companion";
-import { buildToneBlock, VOICE_PERSONAS } from "../personas";
+import { ARTHUR_PERSONA, buildToneBlock } from "../personas";
 
 vi.mock("@/lib/env", () => ({ publicEnv: { supabaseUrl: "http://localhost", supabaseAnonKey: "anon" }, requireEnv: (name: string) => `fake-${name}` }));
 
@@ -8,8 +8,7 @@ const { REALTIME_ADAPTATION } = await import("../instructions");
 
 describe("companion manner", () => {
   it("is part of the Arthur voice only", () => {
-    expect(buildToneBlock(VOICE_PERSONAS.jarvis)).toContain(COMPANION_MANNER);
-    for (const id of ["classic", "coach", "calm", "direct"] as const) expect(VOICE_PERSONAS[id].tone).not.toContain(COMPANION_MANNER);
+    expect(buildToneBlock(ARTHUR_PERSONA)).toContain(COMPANION_MANNER);
   });
 
   it("reacts to news with one real detail and one question before any advice", () => {
@@ -34,6 +33,6 @@ describe("companion manner", () => {
   });
 
   it("gives invented examples of reacting to news", () => {
-    expect(VOICE_PERSONAS.jarvis.tone).toContain("Sharing news");
+    expect(ARTHUR_PERSONA.tone).toContain("Sharing news");
   });
 });

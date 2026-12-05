@@ -43,13 +43,12 @@ describe("user_preferences schema", () => {
     const { data, error } = await admin
       .from("user_preferences")
       .select(
-        "default_reminder_lead_minutes, quiet_hours_start, quiet_hours_end, timezone, voice_capture_enabled, email_reminders_enabled, hands_free_voice_enabled, speak_suggestions_aloud, owner_color, voice_persona",
+        "quiet_hours_start, quiet_hours_end, timezone, voice_capture_enabled, email_reminders_enabled, hands_free_voice_enabled, speak_suggestions_aloud, owner_color",
       )
       .eq("id", id)
       .single();
     expect(error).toBeNull();
     expect(data).toEqual({
-      default_reminder_lead_minutes: DEFAULT_USER_PREFERENCES.default_reminder_lead_minutes,
       quiet_hours_start: DEFAULT_USER_PREFERENCES.quiet_hours_start,
       quiet_hours_end: DEFAULT_USER_PREFERENCES.quiet_hours_end,
       timezone: DEFAULT_USER_PREFERENCES.timezone,
@@ -58,7 +57,6 @@ describe("user_preferences schema", () => {
       hands_free_voice_enabled: DEFAULT_USER_PREFERENCES.hands_free_voice_enabled,
       speak_suggestions_aloud: DEFAULT_USER_PREFERENCES.speak_suggestions_aloud,
       owner_color: DEFAULT_USER_PREFERENCES.owner_color,
-      voice_persona: DEFAULT_USER_PREFERENCES.voice_persona,
     });
   });
 

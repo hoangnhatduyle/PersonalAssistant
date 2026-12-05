@@ -4,15 +4,16 @@ import { GlassPanel } from "@/components/ui/GlassPanel";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { useCallDiagnostics } from "@/hooks/useCallDiagnostics";
 import { useSettings, useUpdateSettings } from "@/hooks/useSettings";
 import { useToast } from "@/components/ui/Toast";
 
 /**
- * The single switch for the spoken-conversation experience. It writes both
- * stored columns together (hands_free_voice_enabled and speak_suggestions_aloud)
- * so they never disagree, but only hands_free_voice_enabled is read.
+ * The saved switch writes both stored columns together
+ * (hands_free_voice_enabled and speak_suggestions_aloud) so they never
+ * disagree, but only hands_free_voice_enabled is read.
  */
-export function HandsFreeVoiceToggleCard() {
+function HandsFreeSetting() {
   const { data, isLoading, isError, refetch } = useSettings();
   const updateSettings = useUpdateSettings();
   const { showToast } = useToast();
@@ -27,12 +28,7 @@ export function HandsFreeVoiceToggleCard() {
   };
 
   return (
-    <GlassPanel className="flex flex-col gap-2 p-4">
-      <p className="font-display text-sm font-medium text-text-primary">Hands-free voice</p>
-      <p className="text-xs text-text-secondary">
-        Keep the mic open after each spoken reply for a continuous conversation, and have the assistant read your suggestions
-        aloud and listen for a yes or no to apply or skip each one.
-      </p>
+    <div className="flex flex-col gap-1.5">
       {isError ? (
         <div className="flex items-center gap-2">
           <p className="text-sm text-status-urgent">Couldn&apos;t load this setting.</p>
@@ -44,13 +40,39 @@ export function HandsFreeVoiceToggleCard() {
         <Skeleton className="h-5 w-32" />
       ) : (
         <Checkbox
-          label="Enabled"
-          aria-label="Hands-free voice enabled"
+          label="Hands-free voice"
           checked={data.hands_free_voice_enabled}
           onChange={(event) => handleChange(event.target.checked)}
           disabled={updateSettings.isPending}
         />
       )}
+      <p className="text-xs text-text-secondary">
+        Keep the mic open after each spoken reply for a continuous conversation. When you ask Arthur for your suggestions,
+        he reads them and listens for a yes or no on each.
+      </p>
+    </div>
+  );
+}
+
+function CallDiagnosticsSetting() {
+  const [enabled, setEnabled] = useCallDiagnostics();
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Checkbox label="Call diagnostics" checked={enabled} onChange={(event) => setEnabled(event.target.checked)} />
+      <p className="text-xs text-text-secondary">
+        Show connection details, reply latency and token use on the Driving Mode call. For testing; this device only.
+      </p>
+    </div>
+  );
+}
+
+export function VoiceSettingsCard() {
+  return (
+    <GlassPanel className="flex flex-col gap-4 p-4">
+      <p className="font-display text-sm font-medium text-text-primary">Voice and diagnostics</p>
+      <HandsFreeSetting />
+      <CallDiagnosticsSetting />
     </GlassPanel>
   );
 }

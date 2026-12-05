@@ -2,7 +2,6 @@ import { z } from "zod";
 import { COURSE_GRADES, COURSE_REFLECTION_MAX_CHARS } from "@/lib/about/constants";
 import { KNOWLEDGE_MAX_PASTED_TEXT_CHARS, KNOWLEDGE_MAX_TITLE_CHARS } from "@/lib/knowledge/constants";
 import { MAX_SPEAK_TEXT_CHARS } from "@/lib/voice/constants";
-import { VOICE_PERSONA_IDS } from "@/lib/voice/realtime/personas";
 import { LABEL_COLOR_TOKENS } from "@/lib/label-colors";
 import { MAX_REMINDER_LEAD_MINUTES } from "@/lib/reminders/lead-time";
 import { MAX_APPOINTMENT_DURATION_MINUTES } from "@/lib/appointments/types";
@@ -466,7 +465,6 @@ function isValidTimeZone(value: string): boolean {
 
 export const userPreferencesPatchSchema = z
   .object({
-    default_reminder_lead_minutes: z.number().int().min(0).max(MAX_REMINDER_LEAD_MINUTES),
     quiet_hours_start: z.string().regex(QUIET_HOURS_TIME_REGEX, "Expected HH:MM (24-hour)").nullable(),
     quiet_hours_end: z.string().regex(QUIET_HOURS_TIME_REGEX, "Expected HH:MM (24-hour)").nullable(),
     timezone: z.string().refine(isValidTimeZone, "Not a recognized IANA time zone name"),
@@ -476,7 +474,6 @@ export const userPreferencesPatchSchema = z
     speak_suggestions_aloud: z.boolean(),
     // null clears the owner's color back to the built-in per-type colors.
     owner_color: z.string().regex(HEX_COLOR_REGEX, "Expected #RRGGBB hex color").nullable(),
-    voice_persona: z.enum(VOICE_PERSONA_IDS),
   })
   .partial()
   .superRefine((value, ctx) => {
