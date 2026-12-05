@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+import { ASSISTANT_AVATAR_URL, ASSISTANT_NAME } from "@/lib/brand";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { AssistantResponse } from "@/components/assistant/AssistantResponse";
@@ -151,7 +153,7 @@ export function CallScreen({ snapshot, onEnd, onMuteChange, onAsk, onDecision, i
       ref={dialogRef}
       role="dialog"
       aria-modal="true"
-      aria-label="Call with Cadence"
+      aria-label={`Call with ${ASSISTANT_NAME}`}
       tabIndex={-1}
       className="fixed inset-0 z-[45] flex flex-col overflow-hidden bg-bg-void px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))] outline-none"
     >
@@ -182,13 +184,13 @@ export function CallScreen({ snapshot, onEnd, onMuteChange, onAsk, onDecision, i
         ) : null}
 
         <div className="mt-8 flex flex-col items-center gap-1.5 text-center">
-          <div className="relative flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-accent-indigo to-accent-violet font-display text-4xl font-bold text-text-primary">
+          <div className="relative flex h-28 w-28 items-center justify-center rounded-full bg-gradient-to-br from-accent-indigo to-accent-violet">
+            <Image src={ASSISTANT_AVATAR_URL} alt="" width={112} height={112} priority className="h-full w-full rounded-full object-cover" />
             {(isConnecting || isLive) && (
               <span aria-hidden="true" className={`call-ring absolute inset-0 rounded-full border-2 ${isConnecting ? "border-accent-teal/50" : "border-accent-indigo/50"}`} />
             )}
-            C
           </div>
-          <h2 className="mt-3 font-display text-2xl font-semibold text-text-primary">Cadence</h2>
+          <h2 className="mt-3 font-display text-2xl font-semibold text-text-primary">{ASSISTANT_NAME}</h2>
           <p aria-live={showCountdown ? "polite" : "off"} className={`font-mono text-base tabular-nums tracking-wide ${showCountdown ? "text-status-warn" : "text-text-secondary"}`}>
             {statusText}
           </p>

@@ -67,7 +67,7 @@ describe("service worker push handler", () => {
     await dispatch(worker, "push", pushEvent(data));
     expect(worker.showNotification).toHaveBeenCalledTimes(1);
     const [title, options] = worker.showNotification.mock.calls[0];
-    expect(title).toBe("Cadence");
+    expect(title).toBe("Arthur");
     expect(options.body).toBe("You have a reminder.");
     expect(options.data).toEqual({ url: "/" });
   });

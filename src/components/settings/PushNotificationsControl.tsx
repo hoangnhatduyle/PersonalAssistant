@@ -7,10 +7,10 @@ import { useToast } from "@/components/ui/Toast";
 import { usePushSubscription, type PushStatus } from "@/hooks/usePushSubscription";
 
 const UNAVAILABLE_COPY: Partial<Record<PushStatus, string>> = {
-  "not-installed": "On iPhone, notifications only work from the installed app. Tap Share, then Add to Home Screen, and open Cadence from there.",
+  "not-installed": "On iPhone, notifications only work from the installed app. Tap Share, then Add to Home Screen, and open Arthur from there.",
   unsupported: "This browser doesn't support push notifications.",
   unconfigured: "Push notifications aren't set up on this deployment yet (missing VAPID public key).",
-  denied: "Notifications are blocked for Cadence. Turn them on in your device's Settings, under Notifications, then come back.",
+  denied: "Notifications are blocked for Arthur. Turn them on in your device's Settings, under Notifications, then come back.",
 };
 
 /** The push half of the Reminder notifications card: a per-device choice, since each browser or phone must grant its own permission. */

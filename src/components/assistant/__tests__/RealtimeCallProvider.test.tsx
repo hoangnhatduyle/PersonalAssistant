@@ -61,7 +61,7 @@ const Page = () => (
   </RealtimeCallProvider>
 );
 
-const screenDialog = () => screen.queryByRole("dialog", { name: "Call with Cadence" });
+const screenDialog = () => screen.queryByRole("dialog", { name: "Call with Arthur" });
 
 describe("RealtimeCallProvider", () => {
   beforeEach(() => {

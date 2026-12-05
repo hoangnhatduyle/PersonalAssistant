@@ -92,7 +92,7 @@ export function renderReminderEmail(content: ReminderEmailContent): RenderedEmai
   ].join("");
 
   const button = content.itemUrl
-    ? `<a href="${escapeHtml(content.itemUrl)}" style="display:inline-block;margin-top:22px;padding:11px 22px;border-radius:8px;background:${COLOR.accentTeal};color:${COLOR.void};font-family:ui-sans-serif,Arial,sans-serif;font-size:14px;font-weight:700;text-decoration:none;">Open in Cadence &rarr;</a>`
+    ? `<a href="${escapeHtml(content.itemUrl)}" style="display:inline-block;margin-top:22px;padding:11px 22px;border-radius:8px;background:${COLOR.accentTeal};color:${COLOR.void};font-family:ui-sans-serif,Arial,sans-serif;font-size:14px;font-weight:700;text-decoration:none;">Open in Arthur &rarr;</a>`
     : "";
   const settingsUrl = content.itemUrl ? `${new URL(content.itemUrl).origin}/settings` : null;
 
@@ -102,7 +102,7 @@ export function renderReminderEmail(content: ReminderEmailContent): RenderedEmai
     <tr>
       <td style="padding-bottom:16px;">
         <span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${COLOR.accentTeal};margin-right:8px;vertical-align:middle;"></span>
-        <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;letter-spacing:0.18em;text-transform:uppercase;color:${COLOR.textEyebrow};vertical-align:middle;">Cadence</span>
+        <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;letter-spacing:0.18em;text-transform:uppercase;color:${COLOR.textEyebrow};vertical-align:middle;">Arthur</span>
       </td>
     </tr>
     <tr>
@@ -119,7 +119,7 @@ export function renderReminderEmail(content: ReminderEmailContent): RenderedEmai
     </tr>
     <tr>
       <td style="padding-top:18px;font-size:12px;line-height:1.6;color:${COLOR.textEyebrow};">
-        Automated reminder from Cadence.${settingsUrl ? ` Manage this in <a href="${escapeHtml(settingsUrl)}" style="color:${COLOR.textEyebrow};">Settings</a>.` : ""}
+        Automated reminder from Arthur.${settingsUrl ? ` Manage this in <a href="${escapeHtml(settingsUrl)}" style="color:${COLOR.textEyebrow};">Settings</a>.` : ""}
       </td>
     </tr>
   </table>

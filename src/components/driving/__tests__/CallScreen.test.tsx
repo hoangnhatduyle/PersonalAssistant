@@ -52,8 +52,9 @@ describe("CallScreen", () => {
 
   it("is a full-screen dialog named for the call", () => {
     renderScreen();
-    expect(screen.getByRole("dialog", { name: "Call with Cadence" })).toBeTruthy();
-    expect(screen.getByText("Cadence")).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "Call with Arthur" })).toBeTruthy();
+    expect(screen.getByText("Arthur")).toBeTruthy();
+    expect(screen.getByRole("dialog").querySelector("img")?.getAttribute("src")).toContain("arthur-avatar");
   });
 
   describe("while calling", () => {

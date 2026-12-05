@@ -56,7 +56,7 @@ export function AppUpdatesCard() {
       <div className="flex flex-col gap-0.5">
         <p className="font-display text-sm font-medium text-text-primary">App updates</p>
         <p className="text-xs text-text-secondary">
-          Installed as an app, Cadence keeps running the version it had when it was last refreshed. If something
+          Installed as an app, Arthur keeps running the version it had when it was last refreshed. If something
           looks out of date, try these instead of removing and re-adding it.
         </p>
       </div>

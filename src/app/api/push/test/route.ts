@@ -29,7 +29,7 @@ export async function POST() {
   const deadIds: string[] = [];
   for (const subscription of subscriptions) {
     const outcome = await sendPush(subscription, {
-      title: "Cadence",
+      title: "Arthur",
       body: "Test notification — push is working.",
       url: "/settings",
       tag: "push-test",

@@ -76,7 +76,7 @@ describe("PushNotificationsControl", () => {
 
   it.each([
     ["not-installed", /Add to Home Screen/],
-    ["denied", /blocked for Cadence/],
+    ["denied", /blocked for Arthur/],
     ["unconfigured", /VAPID public key/],
     ["unsupported", /doesn't support push/],
   ] as const)("explains the %s state instead of offering a toggle", (status, copy) => {

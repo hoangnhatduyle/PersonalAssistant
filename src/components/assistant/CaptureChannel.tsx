@@ -68,7 +68,7 @@ function StopIcon() {
 }
 
 const GENERIC_MIC_ERROR = "Microphone access is unavailable — try the text field instead";
-const DENIED_MIC_ERROR = "Microphone access is blocked — check Settings > Cadence > Microphone on your device";
+const DENIED_MIC_ERROR = "Microphone access is blocked — check Settings > Arthur > Microphone on your device";
 
 /**
  * Distinguishes a hard permission denial from any other getUserMedia

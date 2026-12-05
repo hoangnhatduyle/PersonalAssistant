@@ -120,7 +120,7 @@ describe("CallPanel", () => {
   it("takes over the whole screen as a dialog while the call is connecting, with controls that cannot be misused yet", () => {
     setSnapshot({ phase: "connecting" });
     renderWithProviders(<DrivingCall />);
-    expect(screen.getByRole("dialog", { name: "Call with Cadence" })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "Call with Arthur" })).toBeTruthy();
     expect(screen.getByText("Calling…")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Mute" }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole("button", { name: "End call" }) as HTMLButtonElement).disabled).toBe(false);

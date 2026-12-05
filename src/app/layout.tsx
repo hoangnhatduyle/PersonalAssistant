@@ -20,11 +20,11 @@ const ibmPlexSans = IBM_Plex_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Cadence",
+  title: "Arthur",
   description: "Courses, deadlines, tasks, notes, and a voice-driven assistant with cited knowledge lookup.",
   appleWebApp: {
     capable: true,
-    title: "Cadence",
+    title: "Arthur",
     statusBarStyle: "black-translucent",
   },
 };

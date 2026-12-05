@@ -1,4 +1,4 @@
-// Cadence service worker. Two jobs:
+// Arthur service worker. Two jobs:
 //
 //  1. Satisfy PWA installability (a registered worker with a fetch handler) so
 //     the app can be added to the home screen. It deliberately does NOT cache
@@ -38,7 +38,7 @@ self.addEventListener("push", (event) => {
   }
   if (payload === null || typeof payload !== "object") payload = {};
 
-  const title = typeof payload.title === "string" && payload.title ? payload.title : "Cadence";
+  const title = typeof payload.title === "string" && payload.title ? payload.title : "Arthur";
   const options = {
     body: typeof payload.body === "string" && payload.body ? payload.body : "You have a reminder.",
     icon: "/icons/icon-192.png",

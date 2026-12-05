@@ -1,7 +1,7 @@
 "use client";
 import { useEffect } from "react";
 
-// Registers the Cadence service worker (public/sw.js) so the app is
+// Registers the Arthur service worker (public/sw.js) so the app is
 // installable as a PWA. Registering this URL also transparently upgrades any
 // older worker that was previously controlling this origin.
 export function ServiceWorkerRegister() {
