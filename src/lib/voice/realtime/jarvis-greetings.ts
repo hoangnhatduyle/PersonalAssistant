@@ -10,7 +10,9 @@ const GREETINGS = {
   night: ["Burning the midnight oil, sir?", "Still up, sir? Arthur's listening.", "A late one, sir. How can I help?", "At this late hour, sir? Of course."],
 } as const;
 
-function partOfDay(hour: number): keyof typeof GREETINGS {
+export type PartOfDay = keyof typeof GREETINGS;
+
+export function partOfDay(hour: number): PartOfDay {
   if (hour < 5 || hour >= 22) return "night";
   if (hour < 12) return "morning";
   return hour < 17 ? "afternoon" : "evening";

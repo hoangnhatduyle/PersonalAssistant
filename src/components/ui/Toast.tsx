@@ -3,6 +3,7 @@
 import { createContext, use, useCallback, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { ArthurPortrait } from "@/components/arthur/ArthurPortrait";
 
 type ToastTone = "success" | "error" | "info";
 
@@ -75,6 +76,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 role={toast.tone === "error" ? "alert" : "status"}
                 className={`rounded-control border bg-bg-void-elevated px-4 py-3 text-sm shadow-panel ${TONE_CLASSES[toast.tone]}`}
               >
+                {/* Something got done: his face acknowledges it without adding words to every save. */}
+                {toast.tone === "success" && <ArthurPortrait size="xs" className="mr-2.5 align-middle" />}
                 {toast.message}
                 {toast.action && (
                   <button

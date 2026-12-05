@@ -33,9 +33,49 @@
 }
 
 body {
-  background: var(--bg-void);
+  background: var(--app-atmosphere), var(--bg-void);
+  background-repeat: no-repeat;
   color: var(--text-primary);
   font-family: var(--font-sans);
+}
+
+/* Arthur's presence — the app icon's rings around his portrait (ArthurPortrait.tsx).
+   At rest they sit still; while he works a teal arc circles him and the outer ring breathes. */
+.arthur-portrait {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  box-shadow: 0 0 0 1px rgb(45 212 191 / 0.55), 0 0 24px -6px rgb(45 212 191 / 0.55);
+}
+.arthur-portrait::before,
+.arthur-portrait::after {
+  content: "";
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+}
+.arthur-portrait::before { inset: -6px; border: 1px solid rgb(45 212 191 / 0.22); }
+.arthur-portrait::after { inset: -12px; border: 1px solid rgb(168 85 247 / 0.14); }
+.arthur-portrait[data-size="xs"]::before,
+.arthur-portrait[data-size="xs"]::after { display: none; }
+.arthur-portrait[data-working="true"]::before { border-color: rgb(45 212 191 / 0.15); border-top-color: var(--accent-teal); }
+
+@keyframes arthur-orbit { to { transform: rotate(360deg); } }
+@keyframes arthur-breathe {
+  0%, 100% { transform: scale(1); opacity: 0.5; }
+  50% { transform: scale(1.1); opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .arthur-portrait[data-working="true"]::before { animation: arthur-orbit 1.4s linear infinite; }
+  .arthur-portrait[data-working="true"]::after { animation: arthur-breathe 1.8s ease-in-out infinite; }
+}
+
+.arthur-presence {
+  background:
+    radial-gradient(ellipse 340px 220px at 4% 50%, rgb(45 212 191 / 0.16), transparent 70%),
+    radial-gradient(ellipse 520px 300px at 100% 120%, rgb(168 85 247 / 0.16), transparent 70%),
+    var(--bg-void-elevated);
 }
 
 /* Sparing glow accents — applied via GlassPanel variant classes, not decoratively everywhere. */

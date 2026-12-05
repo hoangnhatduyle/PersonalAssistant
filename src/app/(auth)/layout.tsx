@@ -7,7 +7,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
       <GlassPanel className="w-full max-w-sm p-8">
         <p className="mb-1 font-mono text-xs uppercase tracking-wide text-text-eyebrow">Personal Operations Console</p>
         <h1 className="mb-6 font-display text-2xl font-semibold text-text-primary">
-          Your day, <span className="text-accent-indigo">in signal</span>
+          Arthur, <span className="text-accent-teal">at your service</span>
         </h1>
         {children}
       </GlassPanel>

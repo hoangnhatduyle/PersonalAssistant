@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
+import { ArthurByline } from "@/components/arthur/ArthurByline";
+import { ArthurWorking } from "@/components/arthur/ArthurWorking";
 import { GlassPanel } from "@/components/ui/GlassPanel";
 import { Button } from "@/components/ui/Button";
-import { Skeleton } from "@/components/ui/Skeleton";
 import { useSettings } from "@/hooks/useSettings";
 import { useSpeakVoiceResponse } from "@/hooks/useSpeakVoiceResponse";
 import { WEEKLY_COLLAPSE_KEY } from "@/components/dashboard/collapse-keys";
@@ -130,15 +131,10 @@ export function WeeklyReviewCard({ onDismiss }: Props) {
           {loading ? "Generating…" : review ? "Generated today" : "Not generated yet"}
         </p>
       ) : loading ? (
-        <div className="flex flex-col gap-3">
-          <Skeleton className="h-12 w-full" />
-          <Skeleton className="h-4 w-3/4" />
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-5/6" />
-        </div>
+        <ArthurWorking line="Looking back over your week, sir." />
       ) : error ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-text-secondary">Could not generate your weekly review.</p>
+          <p className="text-sm text-text-secondary">I could not prepare your weekly review, sir.</p>
           <Button size="sm" variant="secondary" onClick={generate}>
             Retry
           </Button>
@@ -152,9 +148,9 @@ export function WeeklyReviewCard({ onDismiss }: Props) {
         />
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-text-secondary">See how last week went and what next week looks like.</p>
+          <p className="text-sm text-text-secondary">Shall I look over how last week went, and what next week holds?</p>
           <Button size="sm" variant="secondary" onClick={generate}>
-            Generate
+            Ask Arthur for the weekly review
           </Button>
         </div>
       )}
@@ -188,6 +184,8 @@ function ReviewBody({
 
   return (
     <>
+      <ArthurByline />
+
       <div className="grid grid-cols-3 gap-3">
         <Stat
           label="Completed"

@@ -64,13 +64,13 @@ beforeEach(() => {
 });
 
 describe("EmailAttentionCard", () => {
-  it("starts as a title and a small Check email button, with no mailbox request and no run", async () => {
+  it("starts as a title and a small Ask Arthur to check button, with no mailbox request and no run", async () => {
     setup();
     renderWithProviders(<EmailAttentionCard />);
 
     expect(await screen.findByText(/no flagged emails/i)).toBeInTheDocument();
     expect(screen.getByText("Needs your attention")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Check email" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ask Arthur to check" })).toBeInTheDocument();
     expect(apiFetch.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
   });
 
@@ -128,7 +128,7 @@ describe("EmailAttentionCard", () => {
     });
     renderWithProviders(<EmailAttentionCard />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Check email" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ask Arthur to check" }));
     fireEvent.click(await screen.findByRole("button", { name: /Outlook/ }));
     fireEvent.click(screen.getByRole("button", { name: "Run" }));
 
@@ -142,13 +142,13 @@ describe("EmailAttentionCard", () => {
   it("accepts a preset range and a custom number of days, and blocks an out-of-range custom value", async () => {
     setup();
     renderWithProviders(<EmailAttentionCard />);
-    fireEvent.click(screen.getByRole("button", { name: "Check email" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ask Arthur to check" }));
 
     fireEvent.click(await screen.findByRole("button", { name: "3d" }));
     fireEvent.click(screen.getByRole("button", { name: "Run" }));
     await waitFor(() => expect(apiFetch).toHaveBeenCalledWith("/api/mail/triage", { method: "POST", body: { provider: "google", days: 3 } }));
 
-    fireEvent.click(screen.getByRole("button", { name: "Check email" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ask Arthur to check" }));
     const custom = await screen.findByLabelText("Custom number of days");
     fireEvent.change(custom, { target: { value: "45" } });
     expect(screen.getByText(/whole number of days from 1 to 30/i)).toBeInTheDocument();
@@ -163,14 +163,14 @@ describe("EmailAttentionCard", () => {
   it("offers only connected accounts, and says to connect one when there are none", async () => {
     setup({ accounts: [{ provider: "microsoft", provider_email: "me@outlook.com" }] });
     const { unmount } = renderWithProviders(<EmailAttentionCard />);
-    fireEvent.click(screen.getByRole("button", { name: "Check email" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ask Arthur to check" }));
     expect(await screen.findByRole("button", { name: /Outlook/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Gmail/ })).not.toBeInTheDocument();
     unmount();
 
     setup({ accounts: [] });
     renderWithProviders(<EmailAttentionCard />);
-    fireEvent.click(screen.getByRole("button", { name: "Check email" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ask Arthur to check" }));
     expect(await screen.findByText(/connect gmail or outlook in the mail card first/i)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Run" })).not.toBeInTheDocument();
   });
@@ -178,7 +178,7 @@ describe("EmailAttentionCard", () => {
   it("shows a Reconnect link when the token expired", async () => {
     setup({ run: async () => ({ data: { connected: true, needsReauth: true, items: [], stats: null } }) });
     renderWithProviders(<EmailAttentionCard />);
-    fireEvent.click(screen.getByRole("button", { name: "Check email" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ask Arthur to check" }));
     fireEvent.click(await screen.findByRole("button", { name: "Run" }));
 
     expect(await screen.findByText(/Gmail connection expired/)).toBeInTheDocument();
@@ -192,7 +192,7 @@ describe("EmailAttentionCard", () => {
       },
     });
     const { unmount } = renderWithProviders(<EmailAttentionCard />);
-    fireEvent.click(screen.getByRole("button", { name: "Check email" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ask Arthur to check" }));
     fireEvent.click(await screen.findByRole("button", { name: "Run" }));
     expect(await screen.findByRole("status")).toHaveTextContent(/checked email a lot recently/i);
     unmount();
@@ -203,7 +203,7 @@ describe("EmailAttentionCard", () => {
       },
     });
     renderWithProviders(<EmailAttentionCard />);
-    fireEvent.click(screen.getByRole("button", { name: "Check email" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ask Arthur to check" }));
     fireEvent.click(await screen.findByRole("button", { name: "Run" }));
     expect(await screen.findByRole("status")).toHaveTextContent(/could not check your email/i);
   });
@@ -229,7 +229,7 @@ describe("EmailAttentionCard collapse", () => {
     setup({ items: [item("a")] });
     renderWithProviders(<EmailAttentionCard />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Check email" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ask Arthur to check" }));
     expect(await screen.findByTestId("email-triage-panel")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Collapse needs your attention" })).toBeInTheDocument();
   });

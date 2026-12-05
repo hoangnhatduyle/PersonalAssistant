@@ -40,7 +40,7 @@ describe("DailyIntelligenceCard cache", () => {
     localStorage.setItem("cadence.intelligence", JSON.stringify({ ...CACHE, cachedOn: "2000-01-01" }));
     renderWithProviders(<DailyIntelligenceCard />);
     expect(screen.queryByText("Cached briefing text.")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Generate" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ask Arthur for today's briefing" })).toBeInTheDocument();
   });
 
   it("keeps the cache past UTC midnight while the local date is unchanged", () => {
@@ -65,5 +65,21 @@ describe("DailyIntelligenceCard collapse", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Expand daily intelligence" }));
     expect(screen.getByText("Cached briefing text.")).toBeInTheDocument();
+  });
+});
+
+describe("DailyIntelligenceCard as Arthur's report", () => {
+  it("shows him working while he prepares it, then signs the result", async () => {
+    let deliver: (value: unknown) => void = () => {};
+    apiFetch.mockReturnValue(new Promise((resolve) => (deliver = resolve)));
+    renderWithProviders(<DailyIntelligenceCard />);
+    expect(apiFetch).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Ask Arthur for today's briefing" }));
+    expect(screen.getByText("Preparing your briefing, sir.")).toBeInTheDocument();
+
+    deliver({ data: { narrative: "All quiet.", workload: { tone: "ok", message: "Light day." } } });
+    expect(await screen.findByText("All quiet.")).toBeInTheDocument();
+    expect(screen.getByText("Arthur reports")).toBeInTheDocument();
   });
 });

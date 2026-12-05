@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { ArthurByline } from "@/components/arthur/ArthurByline";
+import { ArthurWorking } from "@/components/arthur/ArthurWorking";
 import { GlassPanel } from "@/components/ui/GlassPanel";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -63,8 +65,8 @@ export function EmailAttentionCard() {
   const describeRun = (result: TriageRunResponse, label: string): string => {
     if (!result.stats) return "";
     const { classified, considered, truncated } = result.stats;
-    if (considered === 0) return `No unread ${label} mail in that range.`;
-    const base = classified === 0 ? `Nothing new in ${label}.` : `Checked ${classified} new ${classified === 1 ? "email" : "emails"} in ${label}.`;
+    if (considered === 0) return `No unread ${label} mail in that range, sir.`;
+    const base = classified === 0 ? `Nothing new in ${label}, sir.` : `Checked ${classified} new ${classified === 1 ? "email" : "emails"} in ${label}.`;
     return truncated ? `${base} There is more unread mail than one check covers.` : base;
   };
 
@@ -91,7 +93,7 @@ export function EmailAttentionCard() {
           setFeedback(
             error instanceof ApiError && error.status === 429
               ? "You've checked email a lot recently. Try again later."
-              : "Could not check your email. Please try again.",
+              : "I could not check your email, sir. Please try again.",
           );
         },
       },
@@ -114,7 +116,7 @@ export function EmailAttentionCard() {
           }}
           aria-expanded={panelOpen}
         >
-          Check email
+          Ask Arthur to check
         </Button>
       </div>
 
@@ -226,6 +228,8 @@ export function EmailAttentionCard() {
         </p>
       )}
 
+      {runTriage.isPending ? <ArthurWorking line="Going through your inbox, sir." /> : null}
+
       {isLoading ? (
         <div className="flex flex-col gap-2">
           <Skeleton className="h-12 w-full" />
@@ -234,8 +238,10 @@ export function EmailAttentionCard() {
       ) : isError ? (
         <p className="text-sm text-text-secondary">Could not load your flagged emails.</p>
       ) : items.length === 0 ? (
-        <p className="text-sm text-text-secondary">No flagged emails. Check to see new ones.</p>
+        <p className="text-sm text-text-secondary">No flagged emails, sir. Shall I look for new ones?</p>
       ) : (
+        <>
+        <ArthurByline />
         <ul className="flex max-h-[28rem] flex-col divide-y divide-panel-border overflow-y-auto">
           {items.map((item) => (
             <li key={item.id} className="flex flex-col gap-1.5 py-3 first:pt-0 last:pb-0">
@@ -282,6 +288,7 @@ export function EmailAttentionCard() {
             </li>
           ))}
         </ul>
+        </>
       )}
         </>
       )}

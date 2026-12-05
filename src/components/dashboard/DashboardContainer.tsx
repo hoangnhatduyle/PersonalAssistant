@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { ArthurPresence } from "@/components/arthur/ArthurPresence";
 import { useDeadlines } from "@/hooks/useDeadlines";
 import { useTasks, useTaskActivity } from "@/hooks/useTasks";
 import { useTodoLists } from "@/hooks/useTodoLists";
@@ -67,12 +68,7 @@ export function DashboardContainer() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <p className="font-mono text-xs uppercase tracking-wide text-text-eyebrow">Timefield / Today</p>
-        <h1 className="mt-1 font-display text-3xl font-semibold text-text-primary">
-          Your day, <span className="text-accent-teal">in signal</span>
-        </h1>
-      </div>
+      <ArthurPresence />
 
       {isLoading ? (
         <div className="flex flex-col gap-6">

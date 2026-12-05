@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { ArthurByline } from "@/components/arthur/ArthurByline";
+import { ArthurWorking } from "@/components/arthur/ArthurWorking";
 import { GlassPanel } from "@/components/ui/GlassPanel";
 import { Button } from "@/components/ui/Button";
-import { Skeleton } from "@/components/ui/Skeleton";
 import { PersonalizationSuggestionCard } from "@/components/personalization/PersonalizationSuggestionCard";
 import { useSettings } from "@/hooks/useSettings";
 import { useSpeakVoiceResponse } from "@/hooks/useSpeakVoiceResponse";
@@ -134,21 +135,18 @@ export function DailyIntelligenceCard({ onDismiss }: Props = {}) {
           {loading ? "Generating…" : narrative ? "Generated today" : "Not generated yet"}
         </p>
       ) : loading ? (
-        <div className="flex flex-col gap-3">
-          <Skeleton className="h-8 w-full" />
-          <Skeleton className="h-4 w-3/4" />
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-5/6" />
-        </div>
+        <ArthurWorking line="Preparing your briefing, sir." />
       ) : error ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-text-secondary">Could not generate your daily intelligence.</p>
+          <p className="text-sm text-text-secondary">I could not prepare your briefing, sir.</p>
           <Button size="sm" variant="secondary" onClick={fetchIntelligence}>
             Retry
           </Button>
         </div>
       ) : narrative ? (
         <>
+          <ArthurByline />
+
           {/* Workload strip */}
           {workload && (
             <div className={`rounded-panel border px-4 py-3 text-sm ${toneClasses(workload.tone)}`}>
@@ -195,9 +193,9 @@ export function DailyIntelligenceCard({ onDismiss }: Props = {}) {
         </>
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-text-secondary">Tap to generate today&apos;s daily intelligence.</p>
+          <p className="text-sm text-text-secondary">Your briefing for today, whenever you like, sir.</p>
           <Button size="sm" variant="secondary" onClick={fetchIntelligence}>
-            Generate
+            Ask Arthur for today&apos;s briefing
           </Button>
         </div>
       )}

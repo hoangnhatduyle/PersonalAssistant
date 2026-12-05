@@ -4,9 +4,14 @@
  * Tailwind v4 utilities via @theme inline in globals.css.
  */
 :root {
-  /* surface */
-  --bg-void: #05070d;
-  --bg-void-elevated: #0a0e18;
+  /* Native controls and scrollbars follow the dark surfaces instead of drawing white. */
+  color-scheme: dark;
+
+  /* surface — the deep navy of the app icon */
+  --bg-void: #070b17;
+  --bg-void-elevated: #0d1427;
+  --app-atmosphere: radial-gradient(ellipse 900px 520px at 50% -12%, rgb(45 212 191 / 0.09), transparent 62%),
+    radial-gradient(ellipse 700px 520px at 105% 8%, rgb(168 85 247 / 0.08), transparent 62%);
   --panel-bg: rgb(255 255 255 / 0.04);
   --panel-border: rgb(255 255 255 / 0.08);
   --panel-border-hover: rgb(255 255 255 / 0.16);

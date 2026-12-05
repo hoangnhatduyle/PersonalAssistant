@@ -5,7 +5,7 @@ import { createMailAccount, createMailTriageItem } from "../supabase/tests/helpe
 // A real triage run needs live Gmail/Outlook + OpenAI, which can't be
 // automated here. This covers what a fresh user sees (no flagged mail, no
 // request fired on load) and the stored-results path using seeded rows.
-test("Today shows 'Needs your attention' as an empty card with a Check email button, and never runs a check on load", async ({ page }) => {
+test("Today shows 'Needs your attention' as an empty card with a Ask Arthur to check button, and never runs a check on load", async ({ page }) => {
   const runs: string[] = [];
   page.on("request", (request) => {
     if (request.method() === "POST" && request.url().includes("/api/mail/triage")) runs.push(request.url());
@@ -16,9 +16,9 @@ test("Today shows 'Needs your attention' as an empty card with a Check email but
   await expect(card).toBeVisible();
   await expect(card.getByText("Needs your attention")).toBeVisible();
   await expect(card.getByText(/no flagged emails/i)).toBeVisible();
-  await expect(card.getByRole("button", { name: "Check email" })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Ask Arthur to check" })).toBeVisible();
 
-  await card.getByRole("button", { name: "Check email" }).click();
+  await card.getByRole("button", { name: "Ask Arthur to check" }).click();
   await expect(card.getByText(/connect gmail or outlook in the mail card first/i)).toBeVisible();
   expect(runs).toEqual([]);
 });

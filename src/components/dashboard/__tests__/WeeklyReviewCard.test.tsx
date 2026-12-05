@@ -52,7 +52,7 @@ describe("WeeklyReviewCard", () => {
   it("starts empty with a Generate button and no request", () => {
     renderWithProviders(<WeeklyReviewCard />);
     expect(screen.getByText(/how last week went/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Generate" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ask Arthur for the weekly review" })).toBeInTheDocument();
     expect(apiFetch).not.toHaveBeenCalled();
   });
 
@@ -60,7 +60,7 @@ describe("WeeklyReviewCard", () => {
     apiFetch.mockResolvedValueOnce({ data: makeReview() });
     renderWithProviders(<WeeklyReviewCard />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Generate" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ask Arthur for the weekly review" }));
 
     expect(await screen.findByText("You finished 5 items last week.")).toBeInTheDocument();
     expect(apiFetch).toHaveBeenCalledWith("/api/weekly-review", { method: "POST" });
@@ -84,7 +84,7 @@ describe("WeeklyReviewCard", () => {
     };
     apiFetch.mockResolvedValueOnce({ data: withEmails });
     const { unmount } = renderWithProviders(<WeeklyReviewCard />);
-    fireEvent.click(screen.getByRole("button", { name: "Generate" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ask Arthur for the weekly review" }));
 
     expect(await screen.findByText("4 unresolved emails")).toBeInTheDocument();
     expect(screen.getByText("Lease renewal")).toBeInTheDocument();
@@ -95,7 +95,7 @@ describe("WeeklyReviewCard", () => {
     localStorage.clear();
     apiFetch.mockResolvedValueOnce({ data: makeReview() });
     renderWithProviders(<WeeklyReviewCard />);
-    fireEvent.click(screen.getByRole("button", { name: "Generate" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ask Arthur for the weekly review" }));
     expect(await screen.findByText("You finished 5 items last week.")).toBeInTheDocument();
     expect(screen.queryByTestId("unresolved-emails")).not.toBeInTheDocument();
   });
@@ -118,8 +118,8 @@ describe("WeeklyReviewCard", () => {
     apiFetch.mockRejectedValueOnce(new Error("boom")).mockResolvedValueOnce({ data: makeReview() });
     renderWithProviders(<WeeklyReviewCard />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Generate" }));
-    expect(await screen.findByText("Could not generate your weekly review.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Ask Arthur for the weekly review" }));
+    expect(await screen.findByText("I could not prepare your weekly review, sir.")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(await screen.findByText("You finished 5 items last week.")).toBeInTheDocument();
@@ -128,7 +128,7 @@ describe("WeeklyReviewCard", () => {
   it("always offers Read aloud, with no setting to turn it on, and speaks the narrative plus recommendations", async () => {
     apiFetch.mockResolvedValueOnce({ data: makeReview() });
     renderWithProviders(<WeeklyReviewCard />);
-    fireEvent.click(screen.getByRole("button", { name: "Generate" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ask Arthur for the weekly review" }));
 
     fireEvent.click(await screen.findByRole("button", { name: "Read aloud" }));
     expect(speak).toHaveBeenCalledWith(expect.stringContaining("You finished 5 items last week. Clear or reschedule"));
@@ -161,7 +161,7 @@ describe("WeeklyReviewCard collapse", () => {
   it("hides the result body when collapsed, keeps the header, and restores it on expand", async () => {
     apiFetch.mockResolvedValueOnce({ data: makeReview() });
     renderWithProviders(<WeeklyReviewCard />);
-    fireEvent.click(screen.getByRole("button", { name: "Generate" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ask Arthur for the weekly review" }));
     expect(await screen.findByText("You finished 5 items last week.")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Collapse weekly review" }));
@@ -178,6 +178,6 @@ describe("WeeklyReviewCard collapse", () => {
     localStorage.setItem("cadence.weeklyReview.collapsed", "1");
     renderWithProviders(<WeeklyReviewCard />);
     expect(screen.getByTestId("weekly-collapsed-summary")).toHaveTextContent("Not generated yet");
-    expect(screen.queryByRole("button", { name: "Generate" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Ask Arthur for the weekly review" })).not.toBeInTheDocument();
   });
 });
