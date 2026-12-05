@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { invalidateAfterMutation } from "@/hooks/useVoiceTurn";
 import { SILENT_WAV, unlockAudioPlayback } from "@/lib/voice/play-audio";
 import { CallController, type CallControllerDeps, type CallSnapshot } from "@/lib/voice/realtime/call-controller";
+import { createBrowserSpeech } from "@/lib/voice/realtime/browser-speech";
 
 /**
  * The browser wiring for CallController: the real fetch, microphone, peer
@@ -14,6 +15,7 @@ import { CallController, type CallControllerDeps, type CallSnapshot } from "@/li
  */
 
 function browserDeps(): CallControllerDeps {
+  const speech = createBrowserSpeech();
   return {
     fetch: (input, init) => fetch(input, init),
     getUserMedia: (constraints) => navigator.mediaDevices.getUserMedia(constraints),
@@ -28,7 +30,11 @@ function browserDeps(): CallControllerDeps {
       void audio.play().then(() => audio.pause()).catch(() => undefined);
       return audio;
     },
-    unlockAudio: unlockAudioPlayback,
+    unlockAudio: () => {
+      unlockAudioPlayback();
+      speech.unlock();
+    },
+    createSpeaker: speech.createSpeaker,
     requestWakeLock: async () => ("wakeLock" in navigator ? await navigator.wakeLock.request("screen") : null),
     sendBeacon: (url, data) => navigator.sendBeacon(url, data),
   };

@@ -15,6 +15,8 @@ export interface SessionConfigInput {
   voice?: string;
   /** Spoken-audio speed multiplier (1 = normal). Omitted from the session when 1, so the default stays the API's own. */
   speed?: number;
+  /** The reply comes back as text only, to be spoken by another engine. */
+  externalSpeech?: boolean;
 }
 
 /**
@@ -42,7 +44,7 @@ export function buildSessionConfig(input: SessionConfigInput): RealtimeSessionCr
     type: "realtime",
     model,
     instructions: input.instructions,
-    output_modalities: ["audio"],
+    output_modalities: input.externalSpeech ? ["text"] : ["audio"],
     tools: buildRealtimeTools(),
     tool_choice: "auto",
     // One call per response: a proposal must be alone anyway (the executor
@@ -62,7 +64,7 @@ export function buildSessionConfig(input: SessionConfigInput): RealtimeSessionCr
         // the user starts -- the interruption behaviour of a real conversation.
         turn_detection: { type: "semantic_vad", eagerness: "auto", create_response: true, interrupt_response: true },
       },
-      output: { voice: input.voice ?? resolveVoice(), ...(input.speed && input.speed !== 1 ? { speed: input.speed } : {}) },
+      ...(input.externalSpeech ? {} : { output: { voice: input.voice ?? resolveVoice(), ...(input.speed && input.speed !== 1 ? { speed: input.speed } : {}) } }),
     },
   };
 }

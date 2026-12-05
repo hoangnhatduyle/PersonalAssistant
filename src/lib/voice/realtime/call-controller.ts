@@ -1,4 +1,5 @@
 import { REALTIME_HIDDEN_GRACE_SECONDS, REALTIME_IDLE_TIMEOUT_SECONDS } from "@/lib/voice/realtime/constants";
+import type { CallSpeaker, SpeakerEvents } from "@/lib/voice/realtime/external-speaker";
 import type { CallToolResult, CallToolUi } from "@/lib/voice/realtime/tool-executor";
 
 /**
@@ -59,6 +60,8 @@ export interface CallControllerDeps {
   createAudioElement: () => HTMLAudioElement;
   /** Unlocks audio playback; must be called synchronously inside the tap that starts the call (iOS). */
   unlockAudio: () => void;
+  /** Builds the voice for a call whose replies arrive as text (see external-voice.ts). */
+  createSpeaker?: (callId: string, events: SpeakerEvents) => CallSpeaker;
   requestWakeLock?: () => Promise<{ release(): Promise<void> } | null>;
   sendBeacon?: (url: string, data: string) => boolean;
   now?: () => number;
@@ -80,6 +83,8 @@ interface SessionResponse {
   clientSecret: string;
   callId: string;
   maxSeconds: number;
+  externalSpeech?: boolean;
+  greeting?: string;
 }
 
 interface FunctionCallItem {
@@ -108,6 +113,7 @@ export class CallController {
   private stream: MediaStream | null = null;
   private audio: HTMLAudioElement | null = null;
   private wakeLock: { release(): Promise<void> } | null = null;
+  private speaker: CallSpeaker | null = null;
 
   private callId: string | null = null;
   private startedAt = 0;
@@ -210,7 +216,10 @@ export class CallController {
       const session = await this.postJson<SessionResponse>("/api/voice/realtime/session", {});
       this.callId = session.callId;
       this.update({ maxSeconds: session.maxSeconds, secondsLeft: session.maxSeconds });
-      await this.connect(session.clientSecret);
+      if (session.externalSpeech) {
+        this.speaker = this.deps.createSpeaker?.(session.callId, { onStart: () => this.startedSpeaking(), onDrained: (heard) => this.speakerDrained(heard) }) ?? null;
+      }
+      await this.connect(session.clientSecret, session.greeting);
     } catch (error) {
       this.end("error", error instanceof Error ? friendlyStartError(error) : "Couldn't start the call.");
     }
@@ -227,6 +236,7 @@ export class CallController {
     }
     if (this.dc) this.dc.onmessage = null;
     this.pc = this.dc = this.stream = this.audio = this.wakeLock = null;
+    this.speaker = null;
     this.callId = null;
     this.startedAt = this.lastActivityAt = 0;
     this.warned = false;
@@ -242,7 +252,7 @@ export class CallController {
     this.update(this.initialSnapshot());
   }
 
-  private async connect(clientSecret: string): Promise<void> {
+  private async connect(clientSecret: string, greeting?: string): Promise<void> {
     const pc = this.deps.createPeerConnection();
     this.pc = pc;
 
@@ -287,7 +297,9 @@ export class CallController {
     this.update({ phase: "live", activity: "listening" });
     this.tickTimer = setInterval(() => this.tick(), 1000);
     void this.acquireWakeLock();
-    if (this.options.greet !== false) this.send({ type: "response.create", response: { instructions: GREETING_INSTRUCTIONS } });
+    // These instructions replace the session's for this one reply, so a preset's own opening line has to travel in them.
+    const hello = greeting ? `Greet the user by saying exactly: "${greeting}" Say nothing else.` : GREETING_INSTRUCTIONS;
+    if (this.options.greet !== false) this.send({ type: "response.create", response: { instructions: hello } });
   }
 
   private async acquireWakeLock(): Promise<void> {
@@ -360,6 +372,11 @@ export class CallController {
         this.touch();
         this.speechStoppedAt = null;
         this.update({ activity: "listening" });
+        // An external voice plays in the browser, so cutting it off is our job, not OpenAI's.
+        if (this.speaker?.isBusy()) {
+          this.speaker.stop();
+          this.finishedSpeaking();
+        }
         break;
       case "input_audio_buffer.speech_stopped":
         this.touch();
@@ -385,27 +402,25 @@ export class CallController {
       case "response.output_audio_transcript.done":
         if (typeof event.transcript === "string") this.update({ assistantLine: event.transcript });
         break;
+      case "response.output_text.delta":
+        if (typeof event.delta === "string") this.speaker?.push(event.delta);
+        break;
+      case "response.output_text.done":
+        if (typeof event.text === "string") this.update({ assistantLine: event.text });
+        break;
       case "response.created":
+        this.speaker?.beginResponse();
         if (this.armWaitingForSpeech === false && this.armWanted.length > 0) this.armWaitingForSpeech = true;
         break;
-      case "output_audio_buffer.started": {
-        this.touch();
-        if (this.speechStoppedAt !== null) {
-          const latency = this.now() - this.speechStoppedAt;
-          this.speechStoppedAt = null;
-          this.updateDebug({ responseLatenciesMs: [...this.snapshot.debug.responseLatenciesMs, latency].slice(-MAX_LATENCY_SAMPLES) });
-        }
-        this.update({ activity: "speaking" });
+      case "output_audio_buffer.started":
+        this.startedSpeaking();
         break;
-      }
       case "output_audio_buffer.stopped":
       case "output_audio_buffer.cleared":
-        this.touch();
-        this.update({ activity: this.toolsInFlight > 0 ? "thinking" : "listening" });
-        void this.armPendingConfirmations();
-        if (this.endCallRequested) this.end("user");
+        this.finishedSpeaking();
         break;
       case "response.done":
+        this.speaker?.endResponse();
         this.handleResponseDone(event as { response?: { output?: unknown[]; usage?: Record<string, unknown> } });
         break;
       case "error":
@@ -414,6 +429,30 @@ export class CallController {
       default:
         break;
     }
+  }
+
+  private startedSpeaking(): void {
+    this.touch();
+    if (this.speechStoppedAt !== null) {
+      const latency = this.now() - this.speechStoppedAt;
+      this.speechStoppedAt = null;
+      this.updateDebug({ responseLatenciesMs: [...this.snapshot.debug.responseLatenciesMs, latency].slice(-MAX_LATENCY_SAMPLES) });
+    }
+    this.update({ activity: "speaking" });
+  }
+
+  private finishedSpeaking(): void {
+    this.touch();
+    this.update({ activity: this.toolsInFlight > 0 ? "thinking" : "listening" });
+    void this.armPendingConfirmations();
+    if (this.endCallRequested) this.end("user");
+  }
+
+  private speakerDrained(heard: boolean): void {
+    if (this.snapshot.phase !== "live") return;
+    // A summary nobody heard must not open the yes-or-no window.
+    if (heard) this.finishedSpeaking();
+    else this.update({ activity: "listening", error: "Couldn't play that reply." });
   }
 
   private settleTranscript(itemId: unknown): void {
@@ -601,6 +640,7 @@ export class CallController {
     if (this.audio) this.audio.srcObject = null;
     void this.wakeLock?.release().catch(() => undefined);
     this.wakeLock = null;
+    this.speaker?.close();
 
     if (this.callId) {
       const url = `/api/voice/realtime/${this.callId}/end`;
