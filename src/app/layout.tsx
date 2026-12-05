@@ -3,6 +3,7 @@ import { Space_Grotesk, IBM_Plex_Sans } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
 import { ServiceWorkerRegister } from "./service-worker-register";
+import { VoiceLabCleanup } from "./voice-lab-cleanup";
 
 // Named *-raw: globals.css's @theme inline maps these to Tailwind's
 // --font-display/--font-sans utility vars — same names would self-reference.
@@ -40,6 +41,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col bg-bg-void text-text-primary">
         <ServiceWorkerRegister />
+        <VoiceLabCleanup />
         <Providers>{children}</Providers>
       </body>
     </html>
