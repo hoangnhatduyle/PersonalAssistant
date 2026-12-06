@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { CalendarEventItem } from "@/components/calendar/CalendarEventItem";
 import { OverlapEventPicker } from "@/components/calendar/OverlapEventPicker";
+import { StudyGhostBlock } from "@/components/calendar/StudyGhostBlock";
+import type { StudySlot } from "@/lib/assistant/study-slots";
 import { EmptySlotCreatePicker, type CreateEntityType } from "@/components/calendar/EmptySlotCreatePicker";
 import { useCurrentMinuteOfDay } from "@/hooks/useCurrentMinuteOfDay";
 import { formatMinutesOfDay } from "@/lib/calendar/recurrence";
@@ -24,6 +26,10 @@ type Props = {
   onEditEvent?: (event: CalendarEvent, times: EventTimes) => void;
   /** Open the Adjust time form for a block. */
   onAdjustTime?: (event: CalendarEvent) => void;
+  /** Blocks Arthur suggests for this day, drawn dashed. Clicking one books it. */
+  suggestions?: readonly StudySlot[];
+  isBooking?: boolean;
+  onBookSuggestion?: (slot: StudySlot) => void;
 };
 
 type OpenPicker = {
@@ -36,7 +42,7 @@ type OpenCreatePicker = {
   minutes: number;
 };
 
-export function DayColumnEvents({ isToday, date, events, hourMarks, windowStart, gridHeightPx, onCreateRequest, onEditEvent, onAdjustTime }: Props) {
+export function DayColumnEvents({ isToday, date, events, hourMarks, windowStart, gridHeightPx, onCreateRequest, onEditEvent, onAdjustTime, suggestions = [], isBooking = false, onBookSuggestion }: Props) {
   const [elevatedEventId, setElevatedEventId] = useState<string | null>(null);
   const [picker, setPicker] = useState<OpenPicker | null>(null);
   const [createPicker, setCreatePicker] = useState<OpenCreatePicker | null>(null);
@@ -129,6 +135,7 @@ export function DayColumnEvents({ isToday, date, events, hourMarks, windowStart,
           onAdjustTime={onAdjustTime}
         />
       ))}
+      {onBookSuggestion && suggestions.map((slot) => <StudyGhostBlock key={slot.key} slot={slot} windowStart={windowStart} disabled={isBooking} onBook={onBookSuggestion} />)}
       {picker && pickerEvents.length > 0 && (
         <OverlapEventPicker
           events={pickerEvents}

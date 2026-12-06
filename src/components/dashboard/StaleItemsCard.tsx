@@ -7,6 +7,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Badge } from "@/components/ui/Badge";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { useToast } from "@/components/ui/Toast";
+import { ArthurVerdictLine } from "@/components/arthur/ArthurVerdictLine";
+import { atRiskVerdict } from "@/lib/assistant/verdicts";
 import { buildStaleItems, type StaleItem } from "@/lib/dashboard/stale-items";
 import { formatRelativeTime } from "@/lib/format-relative-time";
 import { useAcknowledgeDeadline } from "@/hooks/useDeadlines";
@@ -168,10 +170,13 @@ export function StaleItemsCard({ deadlines, tasks, appointments, taskActivity }:
   const now = new Date();
   const items = buildStaleItems(deadlines, tasks, appointments, taskActivity ?? new Map(), now);
   const visible = expanded ? items : items.slice(0, ITEM_LIMIT);
+  const verdict = atRiskVerdict(items, now);
+  const verdicts = verdict ? [verdict] : [];
 
   return (
     <GlassPanel variant="glow-warn" className="flex flex-col gap-4 p-6">
       <p className="font-mono text-xs uppercase tracking-wide text-status-warn">At Risk</p>
+      <ArthurVerdictLine verdicts={verdicts} />
 
       {items.length === 0 ? (
         <EmptyState title="Nothing stale" description="Every open item is on pace for its due date." />

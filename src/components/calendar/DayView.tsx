@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { DayColumnEvents, type CreateRequest } from "@/components/calendar/DayColumnEvents";
+import type { StudySlot } from "@/lib/assistant/study-slots";
 import { formatMinutesOfDay } from "@/lib/calendar/recurrence";
 import { layoutDayEvents, PIXELS_PER_MINUTE, weekGridHeightPx } from "@/lib/calendar/layout-day-events";
 import type { CalendarEvent, DayColumn } from "@/lib/calendar/build-week-events";
@@ -18,12 +19,15 @@ type Props = {
   onCreateRequest: (request: CreateRequest) => void;
   onEditEvent?: (event: CalendarEvent, times: EventTimes) => void;
   onAdjustTime?: (event: CalendarEvent) => void;
+  suggestions?: readonly StudySlot[];
+  isBooking?: boolean;
+  onBookSuggestion?: (slot: StudySlot) => void;
 };
 
 const TIME_AXIS_WIDTH_PX = 64;
 
 /** Single-day mobile view of the week grid — same event layout primitives as WeekGrid, one full-width column. */
-export function DayView({ day, hourMarks, windowStart, windowEnd, onPrevDay, onNextDay, onCreateRequest, onEditEvent, onAdjustTime }: Props) {
+export function DayView({ day, hourMarks, windowStart, windowEnd, onPrevDay, onNextDay, onCreateRequest, onEditEvent, onAdjustTime, suggestions = [], isBooking, onBookSuggestion }: Props) {
   const gridRef = useRef<HTMLDivElement>(null);
   const [columnWidthPx, setColumnWidthPx] = useState(0);
   const gridHeightPx = weekGridHeightPx(windowStart, windowEnd);
@@ -81,6 +85,9 @@ export function DayView({ day, hourMarks, windowStart, windowEnd, onPrevDay, onN
           onCreateRequest={onCreateRequest}
           onEditEvent={onEditEvent}
           onAdjustTime={onAdjustTime}
+          suggestions={suggestions.filter((slot) => slot.date === day.date)}
+          isBooking={isBooking}
+          onBookSuggestion={onBookSuggestion}
         />
       </div>
     </div>

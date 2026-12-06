@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { WorkloadVerdictLine } from "@/components/arthur/WorkloadVerdictLine";
 import { CourseSectionTabs } from "@/components/courses/CourseSectionTabs";
 
 /**
@@ -11,6 +12,7 @@ export default function CoursesWorkloadLayout({ children }: { children: ReactNod
   return (
     <div className="flex flex-col gap-4">
       <CourseSectionTabs />
+      <WorkloadVerdictLine />
       {children}
     </div>
   );

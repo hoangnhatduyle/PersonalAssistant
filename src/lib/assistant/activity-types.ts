@@ -19,6 +19,9 @@ export interface ActivityRow {
   kind: ActivityKind;
   summary: string;
   created_at: string;
+  /** A booking that can still be taken back. */
+  undoable: boolean;
+  undone: boolean;
 }
 
 export interface ActivityResponse {

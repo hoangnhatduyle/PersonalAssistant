@@ -21,7 +21,7 @@ const UNPREPARED_WINDOW_MS = 48 * 60 * 60_000;
 const CLASH_DAYS_AHEAD = 7;
 
 /** The user's own deadlines still waiting on them: not finished, and not already handed in. */
-const awaitingWork = (deadlines: readonly DeadlineRow[]) =>
+export const awaitingWork = (deadlines: readonly DeadlineRow[]) =>
   deadlines.filter((deadline) => deadline.person_id === null && !deadline.deleted_at && isOpenDeadline(deadline.status) && deadline.status !== "Submitted");
 
 export function pastDueNotices(deadlines: readonly DeadlineRow[], tasks: readonly TaskRow[], now: Date): Notice[] {
@@ -35,7 +35,7 @@ export function pastDueNotices(deadlines: readonly DeadlineRow[], tasks: readonl
     .map(({ id, title, due, href }) => ({ id: `past-due:${id}`, title, detail: `Past due · ${formatRelativeTime(due, now)}`, href }));
 }
 
-const countsAsPreparation = (session: AppointmentRow) => session.category === "Session" && !session.deleted_at && session.session_status !== "skipped";
+export const countsAsPreparation = (session: AppointmentRow) => session.category === "Session" && !session.deleted_at && session.session_status !== "skipped";
 
 export function unpreparedNotices(deadlines: readonly DeadlineRow[], appointments: readonly AppointmentRow[], now: Date): Notice[] {
   const prepared = new Set(appointments.filter(countsAsPreparation).map((session) => session.deadline_id));
@@ -48,7 +48,7 @@ export function unpreparedNotices(deadlines: readonly DeadlineRow[], appointment
 }
 
 /** Deadlines and tasks are due-time markers with no length, and another person's items are not the user's clash. */
-const takesTime = (event: CalendarEvent) => event.personId === null && event.kind !== "deadline" && event.kind !== "task";
+export const takesTime = (event: CalendarEvent) => event.personId === null && event.kind !== "deadline" && event.kind !== "task";
 
 const describeDay = (date: string) => new Date(`${date}T00:00:00`).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
 

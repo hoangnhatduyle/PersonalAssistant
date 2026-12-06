@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { DayColumnEvents, type CreateRequest } from "@/components/calendar/DayColumnEvents";
+import type { StudySlot } from "@/lib/assistant/study-slots";
 import { formatMinutesOfDay } from "@/lib/calendar/recurrence";
 import { layoutDayEvents, PIXELS_PER_MINUTE, weekGridHeightPx } from "@/lib/calendar/layout-day-events";
 import type { CalendarEvent, DayColumn } from "@/lib/calendar/build-week-events";
@@ -15,12 +16,15 @@ type Props = {
   onCreateRequest: (request: CreateRequest) => void;
   onEditEvent?: (event: CalendarEvent, times: EventTimes) => void;
   onAdjustTime?: (event: CalendarEvent) => void;
+  suggestions?: readonly StudySlot[];
+  isBooking?: boolean;
+  onBookSuggestion?: (slot: StudySlot) => void;
 };
 
 const TIME_AXIS_WIDTH_PX = 64;
 const MIN_DAY_COLUMN_WIDTH_PX = 110;
 
-export function WeekGrid({ days, hourMarks, windowStart, windowEnd, onCreateRequest, onEditEvent, onAdjustTime }: Props) {
+export function WeekGrid({ days, hourMarks, windowStart, windowEnd, onCreateRequest, onEditEvent, onAdjustTime, suggestions = [], isBooking, onBookSuggestion }: Props) {
   const gridRef = useRef<HTMLDivElement>(null);
   const [dayColumnWidthPx, setDayColumnWidthPx] = useState(MIN_DAY_COLUMN_WIDTH_PX);
   const gridHeightPx = weekGridHeightPx(windowStart, windowEnd);
@@ -79,6 +83,9 @@ export function WeekGrid({ days, hourMarks, windowStart, windowEnd, onCreateRequ
             onCreateRequest={onCreateRequest}
             onEditEvent={onEditEvent}
             onAdjustTime={onAdjustTime}
+            suggestions={suggestions.filter((slot) => slot.date === day.date)}
+            isBooking={isBooking}
+            onBookSuggestion={onBookSuggestion}
           />
         ))}
       </div>

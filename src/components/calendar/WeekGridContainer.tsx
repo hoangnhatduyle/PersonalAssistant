@@ -10,9 +10,12 @@ import { usePeople } from "@/hooks/usePeople";
 import { useAppointments } from "@/hooks/useAppointments";
 import { useSettings } from "@/hooks/useSettings";
 import { useUserTimezone } from "@/hooks/useUserTimezone";
-import { buildWeekGridData, type CalendarEvent } from "@/lib/calendar/build-week-events";
+import { buildWeekGridData, type CalendarEvent, type DayColumn } from "@/lib/calendar/build-week-events";
 import { CALENDAR_APPOINTMENT_FILTERS, CALENDAR_LIST_FILTERS } from "@/lib/calendar/query-filters";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { StudySuggestions } from "@/components/arthur/StudySuggestions";
+import { useStudySuggestions } from "@/hooks/useStudySuggestions";
+import { extendWindowForSlots } from "@/lib/assistant/study-slots";
 import { WeekGrid } from "@/components/calendar/WeekGrid";
 import { DayView } from "@/components/calendar/DayView";
 import { CalendarLegend } from "@/components/calendar/CalendarLegend";
@@ -33,6 +36,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { Button } from "@/components/ui/Button";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+const NO_DAYS: DayColumn[] = [];
 
 /** Sunday-start week bounds for `referenceDate` — mirrors build-week-events.ts's own startOfWeek. */
 function weekRangeFor(referenceDate: Date): { start: Date; end: Date } {
@@ -131,6 +135,10 @@ export function WeekGridContainer({ initialDate }: { initialDate?: string } = {}
         timeZone,
       );
 
+  const study = useStudySuggestions({ deadlines: deadlines?.rows ?? [], appointments: appointments?.rows ?? [], days: weekGrid?.days ?? NO_DAYS });
+  // The hours stretch if a suggested block would fall outside them.
+  const gridWindow = weekGrid ? extendWindowForSlots(weekGrid, study.slots) : null;
+
   // Day nav rolls into the adjacent week at the Sun/Sat edge so it reads as
   // continuous day-by-day movement rather than two independent controls.
   const goToPrevDay = () => {
@@ -208,31 +216,39 @@ export function WeekGridContainer({ initialDate }: { initialDate?: string } = {}
         </div>
       </div>
 
-      {!weekGrid ? (
+      {weekGrid && <StudySuggestions slots={study.slots} booking={study.booking} onBook={study.book} onDismiss={study.dismiss} seedDay={localDateKey(today)} />}
+
+      {!weekGrid || !gridWindow ? (
         <Skeleton className="h-[75vh] min-h-96 w-full" />
       ) : (
         <GlassPanel className="p-4">
           {isMobile ? (
             <DayView
               day={weekGrid.days[selectedDayIndex]}
-              hourMarks={weekGrid.hourMarks}
-              windowStart={weekGrid.windowStart}
-              windowEnd={weekGrid.windowEnd}
+              hourMarks={gridWindow.hourMarks}
+              windowStart={gridWindow.windowStart}
+              windowEnd={gridWindow.windowEnd}
               onPrevDay={goToPrevDay}
               onNextDay={goToNextDay}
               onCreateRequest={setCreateRequest}
               onEditEvent={edit.commit}
               onAdjustTime={setAdjustEvent}
+              suggestions={study.slots}
+              isBooking={study.booking}
+              onBookSuggestion={(slot) => study.book([slot])}
             />
           ) : (
             <WeekGrid
               days={weekGrid.days}
-              hourMarks={weekGrid.hourMarks}
-              windowStart={weekGrid.windowStart}
-              windowEnd={weekGrid.windowEnd}
+              hourMarks={gridWindow.hourMarks}
+              windowStart={gridWindow.windowStart}
+              windowEnd={gridWindow.windowEnd}
               onCreateRequest={setCreateRequest}
               onEditEvent={edit.commit}
               onAdjustTime={setAdjustEvent}
+              suggestions={study.slots}
+              isBooking={study.booking}
+              onBookSuggestion={(slot) => study.book([slot])}
             />
           )}
         </GlassPanel>

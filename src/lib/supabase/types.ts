@@ -346,6 +346,8 @@ export type Database = {
           id: string
           kind: string
           summary: string
+          undo_appointment_ids: string[] | null
+          undone_at: string | null
           user_id: string
         }
         Insert: {
@@ -353,6 +355,8 @@ export type Database = {
           id?: string
           kind: string
           summary: string
+          undo_appointment_ids?: string[] | null
+          undone_at?: string | null
           user_id: string
         }
         Update: {
@@ -360,6 +364,8 @@ export type Database = {
           id?: string
           kind?: string
           summary?: string
+          undo_appointment_ids?: string[] | null
+          undone_at?: string | null
           user_id?: string
         }
         Relationships: [

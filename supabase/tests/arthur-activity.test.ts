@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/types";
 import { ACTIVITY_SUMMARY_MAX_CHARS } from "@/lib/assistant/activity-types";
-import { lastBackupVoiceAt, listActivity, recordActivity, recordBackupVoice } from "@/lib/assistant/activity";
+import { lastBackupVoiceAt, listActivity, recordActivity, recordBackupVoice, recordBooking, undoBooking } from "@/lib/assistant/activity";
 import { confirmVoiceSession, declineVoiceSession, intakeVoiceTurn } from "@/lib/voice/session";
 import { adminClient, createAuthenticatedUser, type TestUser } from "./helpers";
 
@@ -96,5 +96,44 @@ describe("Arthur's activity", () => {
     expect((await admin.rpc("delete_expired_arthur_activity")).error).toBeNull();
     expect((await listActivity(typed(user), user.userId, 1, 20)).rows.map((row) => row.summary)).toEqual(["recent"]);
     expect((await typed(user).rpc("delete_expired_arthur_activity")).error).not.toBeNull();
+  });
+
+  describe("a booking Arthur made", () => {
+    const deadlineFor = async (user: TestUser) => {
+      const course = (await admin.from("courses").insert({ user_id: user.userId, name: "Algorithms" }).select("id").single()).data!;
+      return (await admin.from("deadlines").insert({ user_id: user.userId, course_id: course.id, title: "Essay", due_at: "2030-01-10T12:00:00Z" }).select("id").single()).data!.id as string;
+    };
+    const session = async (user: TestUser, deadlineId: string, date: string) =>
+      (await admin.from("appointments").insert({ user_id: user.userId, title: "Study: Essay", date, time: "09:00", duration_minutes: 90, category: "Session", deadline_id: deadlineId, session_status: "planned" }).select("id").single()).data!.id as string;
+
+    it("is listed as one line that can be taken back, and taking it back removes only sessions still planned", async () => {
+      const user = await createAuthenticatedUser();
+      const deadlineId = await deadlineFor(user);
+      const kept = await session(user, deadlineId, "2030-01-07");
+      const removed = await session(user, deadlineId, "2030-01-08");
+      await admin.from("appointments").update({ session_status: "done" }).eq("id", kept);
+
+      const activityId = await recordBooking(typed(user), user.userId, [kept, removed]);
+      expect(activityId).not.toBeNull();
+      const [row] = (await listActivity(typed(user), user.userId, 1, 20)).rows;
+      expect(row).toMatchObject({ kind: "change", undoable: true, undone: false });
+      expect(row.summary).toContain("2 study sessions");
+
+      expect(await undoBooking(typed(user), user.userId, activityId!)).toBe(1);
+      const live = (await admin.from("appointments").select("id").eq("user_id", user.userId).is("deleted_at", null)).data!.map((r) => r.id);
+      expect(live).toEqual([kept]);
+      expect((await listActivity(typed(user), user.userId, 1, 20)).rows[0]).toMatchObject({ undoable: false, undone: true });
+      expect(await undoBooking(typed(user), user.userId, activityId!)).toBeNull();
+    });
+
+    it("records nothing for sessions that are not the caller's, and cannot be undone by someone else", async () => {
+      const owner = await createAuthenticatedUser();
+      const other = await createAuthenticatedUser();
+      const id = await session(owner, await deadlineFor(owner), "2030-01-09");
+      expect(await recordBooking(typed(other), other.userId, [id])).toBeNull();
+      const activityId = await recordBooking(typed(owner), owner.userId, [id]);
+      expect(await undoBooking(typed(other), other.userId, activityId!)).toBeNull();
+      expect((await admin.from("appointments").select("deleted_at").eq("id", id).single()).data!.deleted_at).toBeNull();
+    });
   });
 });

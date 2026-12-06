@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { GlassPanel } from "@/components/ui/GlassPanel";
 import { Pagination } from "@/components/ui/Pagination";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { useToast } from "@/components/ui/Toast";
+import { appointmentKeys, deadlineKeys, reminderKeys } from "@/lib/query/keys";
 import { ACTIVITY_KIND_LABELS, ACTIVITY_PAGE_SIZE, type ActivityResponse } from "@/lib/assistant/activity-types";
 import { formatRelativeTime } from "@/lib/format-relative-time";
 import { apiFetch } from "@/lib/http/client";
@@ -14,6 +16,16 @@ import { apiFetch } from "@/lib/http/client";
 /** What Arthur has done: approved changes, checks, reports and calls. Read only. */
 export function ActivityList() {
   const [page, setPage] = useState(1);
+  const queryClient = useQueryClient();
+  const { showToast } = useToast();
+  const undo = useMutation({
+    mutationFn: async (id: string) => (await apiFetch<{ removed: number }>(`/api/arthur/activity/${id}/undo`, { method: "POST" })).data,
+    onSuccess: () => {
+      for (const queryKey of [["arthur-activity"], appointmentKeys.all, deadlineKeys.all, reminderKeys.all]) queryClient.invalidateQueries({ queryKey });
+      showToast("Taken back, sir", "info");
+    },
+    onError: () => showToast("Could not undo that", "error"),
+  });
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["arthur-activity", page],
     queryFn: async () => (await apiFetch<ActivityResponse>(`/api/arthur/activity?page=${page}`)).data,
@@ -50,7 +62,15 @@ export function ActivityList() {
             {data.rows.map((row) => (
               <li key={row.id} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-baseline sm:gap-4">
                 <span className="shrink-0 font-mono text-xs uppercase tracking-wide text-accent-teal sm:w-32">{ACTIVITY_KIND_LABELS[row.kind]}</span>
-                <span className="min-w-0 flex-1 break-words text-sm text-text-primary">{row.summary}</span>
+                <span className="min-w-0 flex-1 break-words text-sm text-text-primary">
+                  {row.summary}
+                  {row.undone && <span className="ml-2 font-mono text-xs text-text-secondary">Undone</span>}
+                </span>
+                {row.undoable && (
+                  <Button size="sm" variant="secondary" disabled={undo.isPending} onClick={() => undo.mutate(row.id)} aria-label={`Undo: ${row.summary}`}>
+                    Undo
+                  </Button>
+                )}
                 <time dateTime={row.created_at} title={new Date(row.created_at).toLocaleString()} className="shrink-0 font-mono text-xs text-text-secondary">
                   {formatRelativeTime(new Date(row.created_at))}
                 </time>

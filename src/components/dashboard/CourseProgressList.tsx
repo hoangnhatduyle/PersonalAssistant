@@ -5,15 +5,19 @@ import { GlassPanel } from "@/components/ui/GlassPanel";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
+import { ArthurVerdictLine } from "@/components/arthur/ArthurVerdictLine";
+import { courseVerdicts } from "@/lib/assistant/verdicts";
 import { buildCourseProgress } from "@/lib/dashboard/course-progress";
 import { buildBoardProgress } from "@/lib/dashboard/board-progress";
-import type { CourseRow, DeadlineRow, TaskRow, TodoListRow } from "@/lib/api/entity-types";
+import type { AppointmentRow, CourseRow, DeadlineRow, TaskRow, TodoListRow } from "@/lib/api/entity-types";
 
 type Props = {
   courses: CourseRow[];
   deadlines: DeadlineRow[];
   tasks: TaskRow[];
   todoLists: TodoListRow[];
+  /** With these, Arthur can say which course has a deadline coming and no study time planned. */
+  appointments?: AppointmentRow[];
 };
 
 type ProgressView = "course" | "board";
@@ -36,7 +40,7 @@ type ProgressRow = { id: string; label: string; sublabel: string | null; done: n
  * in the Course view. Choice persists across reloads (useLocalStorage) since
  * it's a per-viewer display preference, not shared state.
  */
-export function CourseProgressList({ courses, deadlines, tasks, todoLists }: Props) {
+export function CourseProgressList({ courses, deadlines, tasks, todoLists, appointments }: Props) {
   const [view, setView] = useLocalStorage<ProgressView>("dashboard.progressListView", "course");
 
   const rows: ProgressRow[] =
@@ -86,6 +90,8 @@ export function CourseProgressList({ courses, deadlines, tasks, todoLists }: Pro
           })}
         </div>
       </div>
+
+      {view === "course" && appointments && <ArthurVerdictLine verdicts={courseVerdicts(courses, deadlines, appointments, new Date())} />}
 
       {rows.length === 0 ? (
         <EmptyState

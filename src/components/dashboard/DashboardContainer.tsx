@@ -97,7 +97,7 @@ export function DashboardContainer() {
               appointments={appointments?.rows ?? []}
               taskActivity={taskActivityMap}
             />
-            <CourseProgressList courses={courses?.rows ?? []} deadlines={deadlines?.rows ?? []} tasks={mineOnlyTasks} todoLists={todoLists?.rows ?? []} />
+            <CourseProgressList courses={courses?.rows ?? []} deadlines={deadlines?.rows ?? []} tasks={mineOnlyTasks} todoLists={todoLists?.rows ?? []} appointments={appointments?.rows ?? []} />
           </div>
         </>
       )}

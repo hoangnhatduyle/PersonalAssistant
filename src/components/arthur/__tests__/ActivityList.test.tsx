@@ -7,7 +7,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({ ...(await importOrigin
 
 import { ActivityList } from "../ActivityList";
 
-const row = (id: number, kind = "change") => ({ id: String(id), kind, summary: `Line ${id}`, created_at: new Date(Date.now() - 3_600_000).toISOString() });
+const row = (id: number, kind = "change") => ({ id: String(id), kind, summary: `Line ${id}`, created_at: new Date(Date.now() - 3_600_000).toISOString(), undoable: false, undone: false });
 const page = (rows: unknown[], total: number, backupVoiceAt: string | null = null) => ({ data: { rows, total, backupVoiceAt } });
 
 beforeEach(() => {
@@ -47,5 +47,15 @@ describe("ActivityList", () => {
     apiFetch.mockReset().mockRejectedValue(new Error("down"));
     renderWithProviders(<ActivityList />);
     expect(await screen.findByRole("button", { name: "Retry" })).toBeInTheDocument();
+  });
+
+  it("offers Undo only on a booking that can still be taken back, and says when one was", async () => {
+    apiFetch.mockImplementation(async (path: string) => (path.endsWith("/undo") ? { data: { removed: 2 } } : page([{ ...row(1), undoable: true }, { ...row(2), undone: true }, row(3)], 3)));
+    renderWithProviders(<ActivityList />);
+    expect(await screen.findByText("Line 1")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /^Undo:/ })).toHaveLength(1);
+    expect(screen.getByText("Undone")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Undo: Line 1" }));
+    await waitFor(() => expect(apiFetch).toHaveBeenCalledWith("/api/arthur/activity/1/undo", { method: "POST" }));
   });
 });
