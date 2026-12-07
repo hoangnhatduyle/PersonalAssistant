@@ -378,6 +378,59 @@ export type Database = {
           },
         ]
       }
+      arthur_calls: {
+        Row: {
+          created_at: string
+          id: string
+          item_key: string
+          kind: string
+          local_day: string
+          opening_line: string
+          reason: string
+          slot: number
+          status: string
+          updated_at: string
+          urgent: boolean
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          item_key: string
+          kind: string
+          local_day: string
+          opening_line: string
+          reason: string
+          slot: number
+          status?: string
+          updated_at?: string
+          urgent: boolean
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          item_key?: string
+          kind?: string
+          local_day?: string
+          opening_line?: string
+          reason?: string
+          slot?: number
+          status?: string
+          updated_at?: string
+          urgent?: boolean
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "arthur_calls_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       checklist_items: {
         Row: {
           created_at: string
@@ -2390,6 +2443,7 @@ export type Database = {
       user_preferences: {
         Row: {
           arthur_access: Json | null
+          arthur_calls: Json | null
           created_at: string
           default_reminder_lead_minutes: number
           email_reminders_enabled: boolean
@@ -2407,6 +2461,7 @@ export type Database = {
         }
         Insert: {
           arthur_access?: Json | null
+          arthur_calls?: Json | null
           created_at?: string
           default_reminder_lead_minutes?: number
           email_reminders_enabled?: boolean
@@ -2424,6 +2479,7 @@ export type Database = {
         }
         Update: {
           arthur_access?: Json | null
+          arthur_calls?: Json | null
           created_at?: string
           default_reminder_lead_minutes?: number
           email_reminders_enabled?: boolean
@@ -3725,11 +3781,36 @@ export type Database = {
           id: string
           kind: string
           summary: string
+          undo_appointment_ids: string[] | null
+          undone_at: string | null
           user_id: string
         }[]
         SetofOptions: {
           from: "*"
           to: "arthur_activity"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      delete_expired_arthur_calls: {
+        Args: never
+        Returns: {
+          created_at: string
+          id: string
+          item_key: string
+          kind: string
+          local_day: string
+          opening_line: string
+          reason: string
+          slot: number
+          status: string
+          updated_at: string
+          urgent: boolean
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "arthur_calls"
           isOneToOne: false
           isSetofReturn: true
         }
