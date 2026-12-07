@@ -70,6 +70,15 @@ describe("dispatchArthurCalls", () => {
     expect(await callsOf(user())).toEqual([]);
   });
 
+  it("settles a call left ringing, so it cannot block the next one", async () => {
+    const stuck = await userWithDeadline("Stuck");
+    const old = await admin.from("arthur_calls").insert({ user_id: stuck.userId, local_day: "2026-01-01", slot: 1, kind: "no_study", item_key: "study:old", urgent: false, reason: "r", opening_line: "o", created_at: new Date(Date.now() - 3_600_000).toISOString() });
+    expect(old.error).toBeNull();
+    await run();
+    expect(alertsFor(stuck).length).toBeGreaterThan(0);
+    expect((await callsOf(stuck))?.map((call) => call.status)).toEqual(["missed", "missed"]);
+  });
+
   it("does not ring again about the same thing on the next check", async () => {
     sent.length = 0;
     await run();

@@ -76,7 +76,7 @@ export function CallPreferences() {
 
   return (
     <GlassPanel className="flex max-w-xl flex-col divide-y divide-panel-border px-5">
-      {toggle("calls", "Arthur may call me", "One call a day at most, plus one more if it is urgent. Free unless you answer.", data.enabled, (enabled) => change({ ...data, enabled }))}
+      {toggle("calls", "Arthur may call me", "Stops after one answered call a day, plus one more if urgent. Waits an hour after one you miss. Free unless you answer.", data.enabled, (enabled) => change({ ...data, enabled }))}
       {data.enabled && (
         <>
           <div className="flex flex-col">

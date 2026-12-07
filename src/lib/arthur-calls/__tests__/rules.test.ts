@@ -71,7 +71,8 @@ describe("whether to ring", () => {
   const on: CallSettings = { ...DEFAULT_CALL_SETTINGS, enabled: true, kinds: { ...DEFAULT_CALL_SETTINGS.kinds, interview: true } };
   const { candidates } = collectCandidates({ ...none, deadlines: [deadline("final", at("2026-12-07T23:00:00")), deadline("study", at("2026-12-09T11:00:00"))] }, NOON, ZONE);
   const [finalWarning, noStudy] = candidates;
-  const record = (itemKey: string, localDay = "2026-12-07"): CallRecord => ({ itemKey, localDay });
+  const record = (itemKey: string, localDay = "2026-12-07", extra: Partial<CallRecord> = {}): CallRecord => ({ itemKey, localDay, status: "answered", createdAt: at("2026-12-07T09:00:00").toISOString(), ...extra });
+  const minutesAgo = (minutes: number) => new Date(NOON.getTime() - minutes * 60_000).toISOString();
   const pick = (extra: Partial<Parameters<typeof selectCall>[0]> = {}) =>
     selectCall({ candidates: [noStudy, finalWarning], interviewTomorrow: false, history: [], settings: on, now: NOON, timeZone: ZONE, ...extra });
 
@@ -83,7 +84,7 @@ describe("whether to ring", () => {
     ["calls are off", { settings: DEFAULT_CALL_SETTINGS }],
     ["it is before 9am", { now: at("2026-12-07T08:59:00") }],
     ["it is 9pm", { now: at("2026-12-07T21:00:00") }],
-    ["two calls were made today", { history: [record("x"), record("y")] }],
+    ["two calls were answered today", { history: [record("x"), record("y")] }],
     ["both reasons are switched off", { settings: { ...on, kinds: { ...on.kinds, final_warning: false, no_study: false } } }],
   ])("stays quiet when %s", (_label, extra) => {
     expect(pick(extra)).toBeNull();
@@ -92,6 +93,18 @@ describe("whether to ring", () => {
   it("gives the second call of a day to urgent reasons only", () => {
     expect(pick({ history: [record("x")] })).toMatchObject({ candidate: { kind: "final_warning" }, slot: 2 });
     expect(pick({ history: [record("x")], candidates: [noStudy] })).toBeNull();
+  });
+
+  it.each(["missed", "declined", "ringing"] as const)("does not count a %s call toward the day's limit", (status) => {
+    const history = [record("x", "2026-12-07", { status }), record("y", "2026-12-07", { status })];
+    expect(pick({ history, candidates: [noStudy] })).toMatchObject({ candidate: { kind: "no_study" }, slot: 1 });
+  });
+
+  it("waits an hour after a call that was not answered, except for urgent reasons", () => {
+    const history = [record("x", "2026-12-07", { status: "missed", createdAt: minutesAgo(59) })];
+    expect(pick({ history, candidates: [noStudy] })).toBeNull();
+    expect(pick({ history })).toMatchObject({ candidate: { kind: "final_warning" }, slot: 1 });
+    expect(pick({ history: [record("x", "2026-12-07", { status: "declined", createdAt: minutesAgo(60) })], candidates: [noStudy] })).not.toBeNull();
   });
 
   it("does not repeat an item the same day, or ring a third time ever", () => {

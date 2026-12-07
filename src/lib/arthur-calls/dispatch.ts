@@ -3,7 +3,7 @@ import { collectCandidates } from "@/lib/arthur-calls/candidates";
 import { loadCallSources } from "@/lib/arthur-calls/load";
 import { wasPickedUp } from "@/lib/arthur-calls/picked-up";
 import { ringDevices, type RingDeps } from "@/lib/arthur-calls/ring";
-import { selectCall } from "@/lib/arthur-calls/select";
+import { selectCall, type CallRecord } from "@/lib/arthur-calls/select";
 import { resolveCallSettings } from "@/lib/arthur-calls/settings";
 import { resolveAccess } from "@/lib/assistant/access";
 import { recordActivity } from "@/lib/assistant/activity";
@@ -39,6 +39,10 @@ async function callUser(supabase: Client, userId: string, prefs: { timezone: str
   if (open.error) throw new Error(`open call: ${open.error.message}`);
   if ((open.count ?? 0) > 0 || !(await loadCallBudget(supabase, userId, timeZone, now)).allowed) return false;
 
+  // A screen opened and then left alone stays "ringing"; only one call may be, so settle old ones.
+  const settled = await supabase.from("arthur_calls").update({ status: "missed" }).eq("user_id", userId).eq("status", "ringing").lt("created_at", new Date(Date.now() - STILL_RINGING_MS).toISOString());
+  if (settled.error) throw new Error(`settle calls: ${settled.error.message}`);
+
   const history = await supabase.from("arthur_calls").select("item_key, local_day, status, created_at").eq("user_id", userId);
   if (history.error) throw new Error(`call history: ${history.error.message}`);
   if (history.data.some((call) => call.status === "ringing" && Date.now() - Date.parse(call.created_at) < STILL_RINGING_MS)) return false;
@@ -46,7 +50,7 @@ async function callUser(supabase: Client, userId: string, prefs: { timezone: str
   const sources = await loadCallSources(supabase, userId, resolveAccess(prefs.access), settings.kinds.interview, timeZone, now);
   const chosen = selectCall({
     ...collectCandidates(sources, now, timeZone, settings),
-    history: history.data.map((call) => ({ itemKey: call.item_key, localDay: call.local_day })),
+    history: history.data.map((call) => ({ itemKey: call.item_key, localDay: call.local_day, status: call.status as CallRecord["status"], createdAt: call.created_at })),
     settings,
     now,
     timeZone,
@@ -54,7 +58,7 @@ async function callUser(supabase: Client, userId: string, prefs: { timezone: str
   if (!chosen) return false;
   const { candidate, slot, localDay } = chosen;
 
-  // The row is the claim: a run happening at the same time loses on the unique slot.
+  // The row is the claim: a run happening at the same time loses, as only one call may be ringing.
   const claim = await supabase
     .from("arthur_calls")
     .insert({ user_id: userId, local_day: localDay, slot, kind: candidate.kind, item_key: candidate.itemKey, urgent: candidate.urgent, reason: candidate.reason, opening_line: candidate.openingLine })

@@ -5,6 +5,7 @@ const row = (userId: string, extra: Record<string, unknown> = {}) => ({
   user_id: userId,
   local_day: "2026-06-15",
   slot: 1,
+  status: "answered",
   kind: "no_study",
   item_key: "study:a",
   urgent: false,
@@ -37,13 +38,20 @@ describe("arthur_calls", () => {
   });
 
   it.each([
-    ["a second call in the same slot", { item_key: "study:b" }],
     ["the same item twice in a day", { slot: 2, urgent: true }],
     ["a second call that is not urgent", { slot: 2, item_key: "study:c" }],
     ["a third call", { slot: 3, urgent: true, item_key: "study:d" }],
   ])("refuses %s", async (_label, extra) => {
     const { error } = await admin.from("arthur_calls").insert(row(owner.userId, extra));
     expect(error).not.toBeNull();
+  });
+
+  it("lets only one call ring at a time, and a missed one gives its slot back", async () => {
+    const day = { local_day: "2026-06-17" };
+    expect((await admin.from("arthur_calls").insert(row(owner.userId, { ...day, status: "ringing", item_key: "study:r1" }))).error).toBeNull();
+    expect((await admin.from("arthur_calls").insert(row(owner.userId, { ...day, status: "ringing", item_key: "study:r2" }))).error).not.toBeNull();
+    await admin.from("arthur_calls").update({ status: "missed" }).eq("user_id", owner.userId).eq("item_key", "study:r1");
+    expect((await admin.from("arthur_calls").insert(row(owner.userId, { ...day, status: "ringing", item_key: "study:r2" }))).error).toBeNull();
   });
 
   it("allows one urgent second call", async () => {

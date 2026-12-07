@@ -5,11 +5,15 @@ import { partsInZone, todayInZone } from "@/lib/format/zoned-datetime";
 export interface CallRecord {
   itemKey: string;
   localDay: string;
+  status: "ringing" | "answered" | "declined" | "missed";
+  createdAt: string;
 }
 
 const CALLS_A_DAY = 1;
 const URGENT_EXTRA = 1;
 const CALLS_PER_ITEM = 2;
+/** After a call nobody answered, only urgent reasons ring again sooner than this. */
+const QUIET_AFTER_UNANSWERED_MS = 60 * 60_000;
 
 interface SelectInput {
   candidates: Candidate[];
@@ -28,7 +32,10 @@ export function selectCall({ candidates, interviewTomorrow, history, settings, n
 
   const localDay = todayInZone(timeZone, now);
   const today = history.filter((call) => call.localDay === localDay);
-  if (today.length >= CALLS_A_DAY + URGENT_EXTRA) return null;
+  // Only answered calls use up the day; an ignored one has cost the user nothing.
+  const answered = today.filter((call) => call.status === "answered").length;
+  if (answered >= CALLS_A_DAY + URGENT_EXTRA) return null;
+  const isQuiet = history.some((call) => call.status !== "answered" && now.getTime() - Date.parse(call.createdAt) < QUIET_AFTER_UNANSWERED_MS);
 
   // Otherwise an afternoon reason would use up the day before the evening interview call.
   const isHoldingForInterview = settings.kinds.interview && interviewTomorrow && hour < eveningHour(settings.endHour);
@@ -38,10 +45,10 @@ export function selectCall({ candidates, interviewTomorrow, history, settings, n
     .find(
       (next) =>
         settings.kinds[next.kind] &&
-        (next.urgent || (today.length < CALLS_A_DAY && !isHoldingForInterview)) &&
+        (next.urgent || (answered < CALLS_A_DAY && !isHoldingForInterview && !isQuiet)) &&
         !today.some((call) => call.itemKey === next.itemKey) &&
         history.filter((call) => call.itemKey === next.itemKey).length < CALLS_PER_ITEM,
     );
 
-  return candidate ? { candidate, slot: today.length + 1, localDay } : null;
+  return candidate ? { candidate, slot: answered + 1, localDay } : null;
 }
