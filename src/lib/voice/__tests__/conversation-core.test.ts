@@ -77,7 +77,7 @@ import { runWeeklyReviewLookup } from "@/lib/voice/weekly-review-lookup";
 import { runEmailTriageLookup, runStoredEmailTriageLookup } from "@/lib/voice/email-triage-lookup";
 import { loadEntityContext, loadUserTimezone, mutationDraftSchema, type EntityContext } from "@/lib/voice/intent";
 import { getValidDeadlineEvents, getValidTaskEvents } from "@/lib/api/transitions";
-import { CONVERSATION_SYSTEM_PROMPT, runConversationTurn } from "../conversation-core";
+import { buildTurnContext, CONVERSATION_SYSTEM_PROMPT, runConversationTurn } from "../conversation-core";
 
 const VALID_TARGET_ID = "11111111-1111-4111-8111-111111111111";
 const PERSON_ID = "22222222-2222-4222-8222-222222222222";
@@ -1416,5 +1416,27 @@ describe("follow-ups outside a call", () => {
     });
     const outcome = await runConversationTurn(fakeSupabase, "user-1", "ask me how it goes", "conversation-1");
     expect(outcome).toMatchObject({ kind: "answer", message: expect.stringMatching(/on a call/) });
+  });
+});
+
+describe("buildTurnContext", () => {
+  const context: EntityContext = {
+    courses: [],
+    deadlines: [{ id: "d1", title: "Essay", course_id: "c1", due_at: "2026-12-09T04:00:00+00:00", status: "Not Started", recurring: false, validEvents: [] }],
+    tasks: [{ id: "t1", title: "Done card", list_id: null, status: "Done", completed_at: "2026-12-08T03:30:00+00:00", validEvents: [] }],
+    todoLists: [],
+    sessions: [],
+    appointments: [],
+    knowledgeSources: [],
+    people: [],
+  };
+
+  it("hands the model due and finished times on the user's own clock, never UTC to be read aloud", () => {
+    const text = buildTurnContext(new Date("2026-12-07T22:00:00Z"), "America/Detroit", context, { overdueItems: [], rankedSchedule: [] }, null);
+
+    expect(text).toContain('"due_at":"2026-12-08T23:00:00-05:00"');
+    expect(text).toContain('"completed_at":"2026-12-07T22:30:00-05:00"');
+    expect(text).not.toContain("2026-12-09T04:00:00");
+    expect(context.deadlines[0].due_at).toBe("2026-12-09T04:00:00+00:00");
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, formatDateTime, isoToZonedParts, todayInZone, zonedPartsToIso } from "../zoned-datetime";
+import { formatDate, formatDateTime, isoToZonedParts, todayInZone, zonedPartsToIso, toZonedIso } from "../zoned-datetime";
 
 // 11:59 PM on Nov 10 in Detroit (EST, UTC-5): what "due Nov 10, end of day" is stored as.
 const NOV_10_END_OF_DAY = "2026-11-11T04:59:00Z";
@@ -126,5 +126,18 @@ describe("todayInZone", () => {
     expect(todayInZone("America/Detroit", now)).toBe("2026-11-05");
     expect(todayInZone("UTC", now)).toBe("2026-11-06");
     expect(todayInZone("Asia/Ho_Chi_Minh", now)).toBe("2026-11-06");
+  });
+});
+
+describe("toZonedIso", () => {
+  it("writes an instant as the zone's own clock time with its offset", () => {
+    expect(toZonedIso("2026-12-09T04:00:29+00:00", "America/Detroit")).toBe("2026-12-08T23:00:29-05:00");
+    expect(toZonedIso("2026-07-01T12:00:00Z", "America/Detroit")).toBe("2026-07-01T08:00:00-04:00");
+    expect(toZonedIso("2026-12-08T20:00:00Z", "Asia/Kolkata")).toBe("2026-12-09T01:30:00+05:30");
+    expect(toZonedIso("2026-12-08T20:00:00Z", "UTC")).toBe("2026-12-08T20:00:00+00:00");
+  });
+
+  it("leaves a value it cannot read as it was", () => {
+    expect(toZonedIso("not a date", "America/Detroit")).toBe("not a date");
   });
 });

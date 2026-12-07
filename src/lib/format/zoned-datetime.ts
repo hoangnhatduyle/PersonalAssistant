@@ -112,6 +112,22 @@ export function isoToZonedParts(iso: string | null | undefined, timeZone: string
   return { date: toDateKey(parts), time: `${pad2(parts.hour)}:${pad2(parts.minute)}` };
 }
 
+/**
+ * An instant written on `timeZone`'s own clock with its offset
+ * ("2026-12-08T23:00:00-05:00"): the same moment, readable as local time.
+ * An unreadable value is returned unchanged.
+ */
+export function toZonedIso(iso: string, timeZone: string): string {
+  const instant = new Date(iso);
+  if (Number.isNaN(instant.getTime())) return iso;
+  const p = partsInZone(instant, timeZone);
+  const wholeSeconds = Math.floor(instant.getTime() / 1000) * 1000;
+  const offset = (Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - wholeSeconds) / 60_000;
+  const sign = offset < 0 ? "-" : "+";
+  const minutes = Math.abs(offset);
+  return `${toDateKey(p)}T${pad2(p.hour)}:${pad2(p.minute)}:${pad2(p.second)}${sign}${pad2(Math.floor(minutes / 60))}:${pad2(minutes % 60)}`;
+}
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DATE_KEY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;

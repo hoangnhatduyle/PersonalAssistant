@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Database } from "@/lib/supabase/types";
 import { requireEnv } from "@/lib/env";
+import { toZonedIso } from "@/lib/format/zoned-datetime";
 import {
   endConversation,
   loadConversationHistory,
@@ -255,6 +256,19 @@ function roundToMinute(now: Date): Date {
 }
 
 /**
+ * Stored times are UTC, and the model has read "04:00+00:00" aloud as 4 AM to a
+ * user five hours behind. Written on their clock with its offset, a time reads
+ * correctly and is still the same instant if it is sent back in a change.
+ */
+function onLocalClock(context: EntityContext, timezone: string): EntityContext {
+  return {
+    ...context,
+    deadlines: context.deadlines.map((deadline) => ({ ...deadline, due_at: toZonedIso(deadline.due_at, timezone) })),
+    tasks: context.tasks.map((task) => (task.completed_at ? { ...task, completed_at: toZonedIso(task.completed_at, timezone) } : task)),
+  };
+}
+
+/**
  * Per-turn volatile context (clock, calendar, today's schedule, entity
  * snapshot, open draft). Lives in `input[0]`, not `instructions`, so the
  * stable system prompt + tool schemas can be prompt-cached across turns.
@@ -275,8 +289,8 @@ export function buildTurnContext(
 Today's schedule (already loaded — same shape get_schedule returns for other windows; never call get_schedule for today again). This is exclusively the user's own data, never a tracked Person's — never use it to answer a question about a tracked Person; only an actual get_person_schedule result may describe what a Person has going on:
 ${JSON.stringify(todaySchedule)}
 
-The user's current data, for referencing real ids with propose_mutation, get_person_schedule, or matching a Knowledge Source by title — never invent an id not in this list. \`courses\` (id, code, name, plus term, starts/ends dates, grade and reflection where recorded) — match a spoken course by its code or its name. \`aboutEntries\`, when present, is what the user wrote about themselves (current and planned only). \`tasks\` (id, title, list_id) includes list_id when a Task is filed under a Board List. \`todoLists\` (id, name, course_id) are Board Lists — match a list the user names against this the same way you match a deadline or task. \`sessions\` (id, title, deadline_id) are planned Deadline work Sessions — match each against the user's own wording by title/name the same way you already match a deadline or task. \`appointments\` (id, title, date, time) are general Appointments/Events (never a Deadline work Session, never a Course meeting) — match each by title (and date, if given) the same way. knowledgeSources here is id+title only; a title match means call lookup_knowledge for the actual content, not that you already have it. \`people\` lists every tracked person's id, name, and relationship (e.g. "sister") for get_person_schedule — match the person the user names or describes by relationship against this list, and never invent a person_id. Every Deadline, Task, Session and Appointment also carries its current \`status\` and a \`validEvents\` list: those are the ONLY transition events that entity can accept right now, so for an operation "transition" you must pick \`event\` from that entity's own validEvents. If what the user asked for isn't in there (e.g. "mark it done" on a Deadline that is still Not Started, which must go through In Progress and Submitted first), do not propose it — the app will turn it into a clarifying question naming the available moves, so just propose the event they actually asked for only when it's listed, and otherwise answer via respond_to_user explaining which moves are available:
-${JSON.stringify(context)}${draftSection}`;
+The user's current data (every time in it is already on the user's own clock), for referencing real ids with propose_mutation, get_person_schedule, or matching a Knowledge Source by title — never invent an id not in this list. \`courses\` (id, code, name, plus term, starts/ends dates, grade and reflection where recorded) — match a spoken course by its code or its name. \`aboutEntries\`, when present, is what the user wrote about themselves (current and planned only). \`tasks\` (id, title, list_id) includes list_id when a Task is filed under a Board List. \`todoLists\` (id, name, course_id) are Board Lists — match a list the user names against this the same way you match a deadline or task. \`sessions\` (id, title, deadline_id) are planned Deadline work Sessions — match each against the user's own wording by title/name the same way you already match a deadline or task. \`appointments\` (id, title, date, time) are general Appointments/Events (never a Deadline work Session, never a Course meeting) — match each by title (and date, if given) the same way. knowledgeSources here is id+title only; a title match means call lookup_knowledge for the actual content, not that you already have it. \`people\` lists every tracked person's id, name, and relationship (e.g. "sister") for get_person_schedule — match the person the user names or describes by relationship against this list, and never invent a person_id. Every Deadline, Task, Session and Appointment also carries its current \`status\` and a \`validEvents\` list: those are the ONLY transition events that entity can accept right now, so for an operation "transition" you must pick \`event\` from that entity's own validEvents. If what the user asked for isn't in there (e.g. "mark it done" on a Deadline that is still Not Started, which must go through In Progress and Submitted first), do not propose it — the app will turn it into a clarifying question naming the available moves, so just propose the event they actually asked for only when it's listed, and otherwise answer via respond_to_user explaining which moves are available:
+${JSON.stringify(onLocalClock(context, timezone))}${draftSection}`;
 }
 
 // `date` is required (non-null) iff window is "date" -- same per-branch
