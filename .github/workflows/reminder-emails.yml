@@ -31,3 +31,9 @@ jobs:
         run: |
           curl -sf -X POST "${{ secrets.REMINDER_EMAIL_URL }}/api/cron/send-reminder-pushes" \
             -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}"
+      # Last, so that ringing (up to a minute) never delays the reminders.
+      - name: Call Arthur calls endpoint
+        if: ${{ !cancelled() }}
+        run: |
+          curl -sf --max-time 90 -X POST "${{ secrets.REMINDER_EMAIL_URL }}/api/cron/arthur-calls" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}"
