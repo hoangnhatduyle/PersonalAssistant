@@ -77,6 +77,13 @@ describe("service worker push handler", () => {
     expect(worker.showNotification.mock.calls[0][1].data).toEqual({ url: "/" });
   });
 
+  it("buzzes again for a replacement only when there is a tag to replace", async () => {
+    await dispatch(worker, "push", pushEvent({ title: "T", tag: "c", renotify: true }));
+    await dispatch(worker, "push", pushEvent({ title: "T", renotify: true }));
+    expect(worker.showNotification.mock.calls[0][1]).toHaveProperty("renotify", true);
+    expect(worker.showNotification.mock.calls[1][1]).not.toHaveProperty("renotify");
+  });
+
   it("omits the tag when the payload has none, so unrelated notifications do not replace each other", async () => {
     await dispatch(worker, "push", pushEvent({ title: "T" }));
     expect(worker.showNotification.mock.calls[0][1]).not.toHaveProperty("tag");
@@ -85,6 +92,15 @@ describe("service worker push handler", () => {
 
 describe("service worker notificationclick handler", () => {
   const click = (url: unknown) => ({ notification: { close: vi.fn(), data: { url } } });
+
+  it("asks an open app to show a call instead of reloading it", async () => {
+    const worker = loadWorker();
+    const client = { url: `${ORIGIN}/`, focus: vi.fn(), navigate: vi.fn(async () => undefined), postMessage: vi.fn() };
+    worker.matchAll.mockResolvedValue([client]);
+    await dispatch(worker, "notificationclick", click("/incoming-call?at=1"));
+    expect(client.postMessage).toHaveBeenCalledWith({ type: "incoming-call", url: "/incoming-call?at=1" });
+    expect(client.navigate).not.toHaveBeenCalled();
+  });
 
   it("closes the notification and opens a window at the item when the app is not open", async () => {
     const worker = loadWorker();

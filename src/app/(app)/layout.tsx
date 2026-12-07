@@ -9,6 +9,7 @@ import { VoiceCaptureProvider } from "@/components/assistant/VoiceCaptureProvide
 import { RealtimeCallProvider } from "@/components/assistant/RealtimeCallProvider";
 import { CommandPalette } from "@/components/search/CommandPalette";
 import { DrivingModePrompt } from "@/components/driving/DrivingModePrompt";
+import { IncomingCallListener } from "@/components/arthur/IncomingCallListener";
 
 /**
  * Defense-in-depth alongside src/proxy.ts's redirect: proxy.ts already
@@ -33,6 +34,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           <ArthurBar />
           <CommandPalette />
           <DrivingModePrompt />
+          <IncomingCallListener />
         </div>
       </div>
       </RealtimeCallProvider>

@@ -1,0 +1,63 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { IncomingCall } from "@/components/arthur/IncomingCall";
+
+const call = vi.hoisted(() => ({ start: vi.fn() }));
+const router = vi.hoisted(() => ({ replace: vi.fn() }));
+const ringtone = vi.hoisted(() => ({ start: vi.fn(), stop: vi.fn() }));
+vi.mock("@/components/assistant/RealtimeCallProvider", () => ({ useCall: () => call }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("@/lib/voice/ringtone", () => ({ startRingtone: ringtone.start }));
+
+const rings = (allowed: boolean) => ringtone.start.mockReturnValue({ started: Promise.resolve(allowed), stop: ringtone.stop });
+const open = async (props: Partial<React.ComponentProps<typeof IncomingCall>> = {}) => {
+  await act(async () => void render(<IncomingCall sentAt={Date.now()} missed={false} urgent={false} {...props} />));
+};
+
+describe("IncomingCall", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    rings(true);
+  });
+
+  it("rings at once and starts no call on its own", async () => {
+    await open();
+    expect(ringtone.start).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Tap for sound")).toBeNull();
+    expect(call.start).not.toHaveBeenCalled();
+  });
+
+  it("asks for a tap when sound is refused, and a tap anywhere rings", async () => {
+    rings(false);
+    await open();
+    expect(screen.getByText("Tap for sound")).toBeInTheDocument();
+    rings(true);
+    await act(async () => void fireEvent.click(screen.getByRole("dialog")));
+    expect(ringtone.start).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText("Tap for sound")).toBeNull();
+  });
+
+  it("stops ringing and starts the call from the Answer tap", async () => {
+    rings(false);
+    await open();
+    fireEvent.click(screen.getByRole("button", { name: "Answer" }));
+    expect(ringtone.stop).toHaveBeenCalled();
+    expect(ringtone.start).toHaveBeenCalledTimes(1);
+    expect(call.start).toHaveBeenCalledTimes(1);
+    expect(router.replace).toHaveBeenCalledWith("/");
+  });
+
+  it("leaves quietly on Not now", async () => {
+    await open();
+    fireEvent.click(screen.getByRole("button", { name: "Not now" }));
+    expect(ringtone.stop).toHaveBeenCalled();
+    expect(call.start).not.toHaveBeenCalled();
+    expect(router.replace).toHaveBeenCalledWith("/");
+  });
+
+  it.each([{ missed: true }, { sentAt: Date.now() - 11 * 60_000 }])("offers a call back without ringing when opened late %o", async (props) => {
+    await open(props);
+    expect(ringtone.start).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Call back" })).toBeInTheDocument();
+  });
+});

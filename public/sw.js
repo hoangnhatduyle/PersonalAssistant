@@ -47,13 +47,16 @@ self.addEventListener("push", (event) => {
   };
   // Notifications sharing a tag replace each other instead of stacking.
   if (typeof payload.tag === "string" && payload.tag) options.tag = payload.tag;
+  // Only valid with a tag: showNotification throws otherwise, and a push must always show.
+  if (options.tag && payload.renotify === true) options.renotify = true;
 
   event.waitUntil(self.registration.showNotification(title, options));
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const target = new URL(safeAppPath(event.notification.data && event.notification.data.url), self.location.origin).href;
+  const path = safeAppPath(event.notification.data && event.notification.data.url);
+  const target = new URL(path, self.location.origin).href;
 
   event.waitUntil(
     (async () => {
@@ -61,6 +64,11 @@ self.addEventListener("notificationclick", (event) => {
       for (const client of windows) {
         if (new URL(client.url).origin !== self.location.origin) continue;
         await client.focus();
+        // An open app moves itself to a call: reloading it would drop a call in progress.
+        if (path.startsWith("/incoming-call?")) {
+          client.postMessage({ type: "incoming-call", url: path });
+          return;
+        }
         // navigate() can reject (e.g. a client that is not controlled yet); the
         // window is already focused, so landing on its current screen beats failing.
         if ("navigate" in client) await client.navigate(target).catch(() => undefined);

@@ -16,6 +16,8 @@ export interface PushPayload {
   url: string;
   /** Notifications sharing a tag replace each other instead of stacking. */
   tag?: string;
+  /** Buzz again when this replaces a notification with the same tag. */
+  renotify?: boolean;
 }
 
 export type PushSendResult =
@@ -32,6 +34,8 @@ export type PushSendResult =
  * than deliver it to a phone that comes online long afterwards.
  */
 const PUSH_TTL_SECONDS = 60 * 60;
+/** One unresponsive device must not hold up the others, or run a call past its time limit. */
+const PUSH_TIMEOUT_MS = 3000;
 
 /**
  * Thin wrapper isolating the web-push call so it is mockable in unit tests
@@ -47,7 +51,7 @@ const PUSH_TTL_SECONDS = 60 * 60;
  * The failure reason is the HTTP status or error message only: web-push errors
  * carry the endpoint URL and response body, which this must not write to logs.
  */
-export async function sendPush(subscription: PushSubscriptionRecord, payload: PushPayload): Promise<PushSendResult> {
+export async function sendPush(subscription: PushSubscriptionRecord, payload: PushPayload, ttlSeconds: number = PUSH_TTL_SECONDS): Promise<PushSendResult> {
   try {
     await webpush.sendNotification(
       { endpoint: subscription.endpoint, keys: { p256dh: subscription.p256dh, auth: subscription.auth } },
@@ -58,8 +62,9 @@ export async function sendPush(subscription: PushSubscriptionRecord, payload: Pu
           publicKey: requireEnv("NEXT_PUBLIC_VAPID_PUBLIC_KEY"),
           privateKey: requireEnv("VAPID_PRIVATE_KEY"),
         },
-        TTL: PUSH_TTL_SECONDS,
+        TTL: ttlSeconds,
         urgency: "high",
+        timeout: PUSH_TIMEOUT_MS,
       },
     );
     return { status: "sent" };
