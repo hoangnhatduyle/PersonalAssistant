@@ -26,6 +26,30 @@ function safeAppPath(value) {
   return value;
 }
 
+// The ringing call, for an open app to find (src/lib/arthur-calls/pending.ts).
+// iOS often brings the app forward without saying which alert was tapped.
+async function rememberCall(url, tapped) {
+  if (!url.startsWith("/incoming-call?") || (!tapped && url.includes("missed=1"))) return;
+  try {
+    const cache = await caches.open("arthur-call");
+    await cache.put("/__pending-call", new Response(JSON.stringify({ url, tapped, savedAt: Date.now() })));
+  } catch {
+    // The notification matters more than the note.
+  }
+}
+
+// iOS ignores the tag when replacing, so a call removes its own earlier alerts.
+async function showReplacing(title, options, group) {
+  let earlier = [];
+  try {
+    if (group) earlier = (await self.registration.getNotifications()).filter((shown) => shown.data && shown.data.group === group);
+  } catch {
+    earlier = [];
+  }
+  await self.registration.showNotification(title, options);
+  for (const shown of earlier) shown.close();
+}
+
 self.addEventListener("push", (event) => {
   // iOS Safari revokes a push subscription whose pushes do not result in a
   // visible notification, so this handler must ALWAYS show one -- even when the
@@ -47,10 +71,10 @@ self.addEventListener("push", (event) => {
   };
   // Notifications sharing a tag replace each other instead of stacking.
   if (typeof payload.tag === "string" && payload.tag) options.tag = payload.tag;
-  // Only valid with a tag: showNotification throws otherwise, and a push must always show.
-  if (options.tag && payload.renotify === true) options.renotify = true;
+  const group = typeof payload.group === "string" ? payload.group : "";
+  if (group) options.data.group = group;
 
-  event.waitUntil(self.registration.showNotification(title, options));
+  event.waitUntil(Promise.all([showReplacing(title, options, group), rememberCall(options.data.url, false)]));
 });
 
 self.addEventListener("notificationclick", (event) => {
@@ -60,10 +84,12 @@ self.addEventListener("notificationclick", (event) => {
 
   event.waitUntil(
     (async () => {
+      await rememberCall(path, true);
       const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
       for (const client of windows) {
         if (new URL(client.url).origin !== self.location.origin) continue;
-        await client.focus();
+        // focus() can reject on iOS; the app still has to be told where to go.
+        await client.focus().catch(() => undefined);
         // An open app moves itself to a call: reloading it would drop a call in progress.
         if (path.startsWith("/incoming-call?")) {
           client.postMessage({ type: "incoming-call", url: path });

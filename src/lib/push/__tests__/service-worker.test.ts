@@ -20,15 +20,18 @@ function loadWorker() {
   const showNotification = vi.fn<(title: string, options: Record<string, unknown>) => Promise<void>>(async () => undefined);
   const openWindow = vi.fn(async () => undefined);
   const matchAll = vi.fn(async () => [] as unknown[]);
+  const getNotifications = vi.fn(async () => [] as unknown[]);
+  const put = vi.fn(async () => undefined);
+  const caches = { open: async () => ({ put }) };
   const self = {
     addEventListener: (type: string, listener: Listener) => listeners.set(type, listener),
-    registration: { showNotification },
+    registration: { showNotification, getNotifications },
     clients: { claim: vi.fn(), matchAll, openWindow },
     location: { origin: ORIGIN },
     skipWaiting: vi.fn(),
   };
-  vm.runInNewContext(source, { self, URL, fetch: vi.fn() });
-  return { listeners, showNotification, openWindow, matchAll };
+  vm.runInNewContext(source, { self, URL, caches, Response, fetch: vi.fn() });
+  return { listeners, showNotification, openWindow, matchAll, getNotifications, put };
 }
 
 /** Dispatches an event and resolves whatever was passed to event.waitUntil. */
@@ -77,11 +80,21 @@ describe("service worker push handler", () => {
     expect(worker.showNotification.mock.calls[0][1].data).toEqual({ url: "/" });
   });
 
-  it("buzzes again for a replacement only when there is a tag to replace", async () => {
-    await dispatch(worker, "push", pushEvent({ title: "T", tag: "c", renotify: true }));
-    await dispatch(worker, "push", pushEvent({ title: "T", renotify: true }));
-    expect(worker.showNotification.mock.calls[0][1]).toHaveProperty("renotify", true);
-    expect(worker.showNotification.mock.calls[1][1]).not.toHaveProperty("renotify");
+  it("removes the earlier alerts of the same call once the new one shows", async () => {
+    const earlier = { data: { group: "c" }, close: vi.fn() };
+    const other = { data: { url: "/" }, close: vi.fn() };
+    worker.getNotifications.mockResolvedValue([earlier, other]);
+    await dispatch(worker, "push", pushEvent({ title: "T", group: "c" }));
+    expect(worker.showNotification).toHaveBeenCalledTimes(1);
+    expect(earlier.close).toHaveBeenCalled();
+    expect(other.close).not.toHaveBeenCalled();
+  });
+
+  it("notes a ringing call for an open app, but not a missed one", async () => {
+    await dispatch(worker, "push", pushEvent({ title: "T", url: "/incoming-call?at=1&missed=1" }));
+    expect(worker.put).not.toHaveBeenCalled();
+    await dispatch(worker, "push", pushEvent({ title: "T", url: "/incoming-call?at=1" }));
+    expect(worker.put).toHaveBeenCalledTimes(1);
   });
 
   it("omits the tag when the payload has none, so unrelated notifications do not replace each other", async () => {
@@ -95,7 +108,7 @@ describe("service worker notificationclick handler", () => {
 
   it("asks an open app to show a call instead of reloading it", async () => {
     const worker = loadWorker();
-    const client = { url: `${ORIGIN}/`, focus: vi.fn(), navigate: vi.fn(async () => undefined), postMessage: vi.fn() };
+    const client = { url: `${ORIGIN}/`, focus: vi.fn(async () => undefined), navigate: vi.fn(async () => undefined), postMessage: vi.fn() };
     worker.matchAll.mockResolvedValue([client]);
     await dispatch(worker, "notificationclick", click("/incoming-call?at=1"));
     expect(client.postMessage).toHaveBeenCalledWith({ type: "incoming-call", url: "/incoming-call?at=1" });

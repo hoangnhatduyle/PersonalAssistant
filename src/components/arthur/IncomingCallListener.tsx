@@ -1,31 +1,61 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useIsInCall } from "@/components/assistant/RealtimeCallProvider";
+import { takePendingCall } from "@/lib/arthur-calls/pending";
+
+/** The worker may still be writing when the app comes forward. */
+const SECOND_LOOK_MS = 800;
 
 /**
- * A call alert tapped while the app is already open. The service worker asks
- * the page to move instead of loading it again, which would cut off a call in
- * progress; during a call the tap only brings the app forward.
+ * Takes an open app to the call screen: when an alert is tapped (the service
+ * worker asks, since loading the page again would cut off a call), and when the
+ * app comes forward while a call is ringing. During a call it does nothing.
  */
 export function IncomingCallListener() {
   const router = useRouter();
+  const pathname = usePathname();
   const inCall = useIsInCall();
 
   useEffect(() => {
-    const worker = navigator.serviceWorker;
-    if (!worker) return;
+    if (inCall) return;
+    const open = (url: string) => router.push(url);
+
+    const look = async () => {
+      if (document.visibilityState !== "visible") return;
+      const url = await takePendingCall();
+      if (url && pathname !== "/incoming-call") open(url);
+    };
+    let timer: ReturnType<typeof setTimeout>;
+    const comeForward = () => {
+      void look();
+      clearTimeout(timer);
+      timer = setTimeout(() => void look(), SECOND_LOOK_MS);
+    };
+
     const onMessage = (event: MessageEvent) => {
       const { type, url } = (event.data ?? {}) as { type?: unknown; url?: unknown };
-      if (type !== "incoming-call" || typeof url !== "string" || !url.startsWith("/incoming-call?") || inCall) return;
-      router.push(url);
+      if (type === "incoming-call" && typeof url === "string" && url.startsWith("/incoming-call?")) open(url);
     };
-    worker.addEventListener("message", onMessage);
+
+    comeForward();
+    document.addEventListener("visibilitychange", comeForward);
+    window.addEventListener("pageshow", comeForward);
+    window.addEventListener("focus", comeForward);
+    const worker = navigator.serviceWorker;
+    worker?.addEventListener("message", onMessage);
     // addEventListener alone does not release messages queued before it.
-    worker.startMessages?.();
-    return () => worker.removeEventListener("message", onMessage);
-  }, [router, inCall]);
+    worker?.startMessages?.();
+
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", comeForward);
+      window.removeEventListener("pageshow", comeForward);
+      window.removeEventListener("focus", comeForward);
+      worker?.removeEventListener("message", onMessage);
+    };
+  }, [router, pathname, inCall]);
 
   return null;
 }

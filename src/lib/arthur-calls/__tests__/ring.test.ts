@@ -10,7 +10,7 @@ function setup(outcome: (endpoint: string) => PushSendResult["status"] = () => "
   const sleep = vi.fn(async () => undefined);
   return { send, sleep };
 }
-const call = { reason: "A test.", url: "/incoming-call?at=1", callId: "c1", alerts: 3, stack: false };
+const call = { reason: "A test.", url: "/incoming-call?at=1", callId: "c1", alerts: 3 };
 
 describe("ringDevices", () => {
   it("sends the alerts with a gap between them, then a missed call", async () => {
@@ -23,15 +23,12 @@ describe("ringDevices", () => {
     expect(deps.sleep).toHaveBeenCalledWith(ALERT_GAP_MS);
   });
 
-  it("replaces one alert with the next, or stacks them when asked", async () => {
-    const replacing = setup();
-    await ringDevices([phone], call, replacing);
-    expect(new Set(replacing.send.mock.calls.map(([, p]) => p.tag)).size).toBe(1);
-    expect(replacing.send.mock.calls[1][1].renotify).toBe(true);
-
-    const stacking = setup();
-    await ringDevices([phone], { ...call, stack: true }, stacking);
-    expect(new Set(stacking.send.mock.calls.slice(0, 3).map(([, p]) => p.tag)).size).toBe(3);
+  it("gives each alert its own tag in one group, so all buzz and one remains", async () => {
+    const deps = setup();
+    await ringDevices([phone], call, deps);
+    const payloads = deps.send.mock.calls.map(([, p]) => p);
+    expect(new Set(payloads.map((p) => p.tag)).size).toBe(4);
+    expect(new Set(payloads.map((p) => p.group)).size).toBe(1);
   });
 
   it("drops a dead device and reports it", async () => {

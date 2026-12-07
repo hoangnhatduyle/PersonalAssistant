@@ -14,7 +14,7 @@ const TEST_SUMMARY = "Test call: I rang your devices.";
 const TEST_LIMIT = 5;
 const TEST_WINDOW_MS = 10 * 60_000;
 
-const bodySchema = z.object({ urgent: z.boolean(), stack: z.boolean() }).strict();
+const bodySchema = z.object({ urgent: z.boolean() }).strict();
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -25,8 +25,8 @@ export async function POST(request: Request) {
   const { supabase, user } = ctx;
 
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return validationErrorResponse("urgent and stack must be true or false");
-  const { urgent, stack } = parsed.data;
+  if (!parsed.success) return validationErrorResponse("urgent must be true or false");
+  const { urgent } = parsed.data;
 
   try {
     const since = new Date(Date.now() - TEST_WINDOW_MS).toISOString();
@@ -53,7 +53,7 @@ export async function POST(request: Request) {
       await sleep(LOCK_DELAY_MS);
       const { goneIds } = await ringDevices(
         rows,
-        { callId: String(sentAt), reason: "This is your test call, sir.", url: `/incoming-call?at=${sentAt}${urgent ? "&urgent=1" : ""}`, alerts: urgent ? 8 : 5, stack },
+        { callId: String(sentAt), reason: "This is your test call, sir.", url: `/incoming-call?at=${sentAt}${urgent ? "&urgent=1" : ""}`, alerts: urgent ? 8 : 5 },
         { send: sendPush, sleep },
       );
       if (goneIds.length) await supabase.from("push_subscriptions").delete().in("id", goneIds);

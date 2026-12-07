@@ -4,7 +4,9 @@ import { IncomingCallListener } from "@/components/arthur/IncomingCallListener";
 
 const router = vi.hoisted(() => ({ push: vi.fn() }));
 const state = vi.hoisted(() => ({ inCall: false }));
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+const pending = vi.hoisted(() => ({ take: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/" }));
+vi.mock("@/lib/arthur-calls/pending", () => ({ takePendingCall: pending.take }));
 vi.mock("@/components/assistant/RealtimeCallProvider", () => ({ useIsInCall: () => state.inCall }));
 
 const worker = new EventTarget();
@@ -14,6 +16,7 @@ describe("IncomingCallListener", () => {
   beforeEach(() => {
     router.push.mockReset();
     state.inCall = false;
+    pending.take.mockReset().mockResolvedValue(null);
     Object.defineProperty(navigator, "serviceWorker", { configurable: true, value: worker });
   });
 
@@ -21,6 +24,12 @@ describe("IncomingCallListener", () => {
     render(<IncomingCallListener />);
     tell({ type: "incoming-call", url: "/incoming-call?at=1" });
     expect(router.push).toHaveBeenCalledWith("/incoming-call?at=1");
+  });
+
+  it("opens a ringing call when the app comes forward", async () => {
+    pending.take.mockResolvedValueOnce("/incoming-call?at=2");
+    render(<IncomingCallListener />);
+    await vi.waitFor(() => expect(router.push).toHaveBeenCalledWith("/incoming-call?at=2"));
   });
 
   it("leaves a call in progress alone", () => {

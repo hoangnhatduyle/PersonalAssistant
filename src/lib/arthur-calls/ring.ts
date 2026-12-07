@@ -11,8 +11,6 @@ export interface RingCall {
   /** App path the alert opens. */
   url: string;
   alerts: number;
-  /** True keeps every alert on screen; false replaces each with the next. */
-  stack: boolean;
 }
 
 export interface RingDeps {
@@ -29,7 +27,7 @@ type Device = PushSubscriptionRecord & { id: string };
 export async function ringDevices(devices: readonly Device[], call: RingCall, deps: RingDeps): Promise<{ goneIds: string[] }> {
   const goneIds = new Set<string>();
   const failures = new Map<string, number>();
-  const tag = `arthur-call-${call.callId}`;
+  const group = `arthur-call-${call.callId}`;
 
   const sendToAll = (payload: PushPayload, ttlSeconds?: number) =>
     Promise.all(
@@ -48,12 +46,13 @@ export async function ringDevices(devices: readonly Device[], call: RingCall, de
 
   for (let alert = 1; alert <= call.alerts; alert += 1) {
     await sendToAll(
-      { title: "\u{1F4DE} Arthur is calling", body: call.reason, url: call.url, tag: call.stack ? `${tag}-${alert}` : tag, renotify: true },
+      // Its own tag, so each one buzzes; the group leaves only the newest on screen.
+      { title: "\u{1F4DE} Arthur is calling", body: call.reason, url: call.url, tag: `${group}-${alert}`, group },
       ALERT_TTL_SECONDS,
     );
     await deps.sleep(ALERT_GAP_MS);
   }
-  await sendToAll({ title: "Missed call from Arthur", body: call.reason, url: `${call.url}&missed=1`, tag });
+  await sendToAll({ title: "Missed call from Arthur", body: call.reason, url: `${call.url}&missed=1`, tag: `${group}-missed`, group });
 
   return { goneIds: [...goneIds] };
 }

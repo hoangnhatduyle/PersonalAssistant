@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ArthurPortrait } from "@/components/arthur/ArthurPortrait";
 import { useCall } from "@/components/assistant/RealtimeCallProvider";
+import { markCallHandled } from "@/lib/arthur-calls/pending";
 import { ASSISTANT_NAME } from "@/lib/brand";
 import { startRingtone, type Ringtone } from "@/lib/voice/ringtone";
 
@@ -48,11 +49,13 @@ export function IncomingCall({ sentAt, missed, urgent }: Props) {
 
   const answer = () => {
     stop();
+    markCallHandled(sentAt);
     start();
     router.replace("/");
   };
   const decline = () => {
     stop();
+    markCallHandled(sentAt);
     router.replace("/");
   };
 

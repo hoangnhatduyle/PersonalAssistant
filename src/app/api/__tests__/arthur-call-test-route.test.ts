@@ -19,7 +19,7 @@ vi.mock("@/lib/push/send-push", () => ({ sendPush: vi.fn() }));
 
 const { POST } = await import("../arthur/calls/test/route");
 const post = (body: unknown) => POST(new Request("http://localhost", { method: "POST", body: JSON.stringify(body) }));
-const good = { urgent: false, stack: false };
+const good = { urgent: false };
 
 beforeEach(() => {
   Object.assign(state, { signedIn: true, recent: 0, devices: [{ id: "s1" }], insertError: null });

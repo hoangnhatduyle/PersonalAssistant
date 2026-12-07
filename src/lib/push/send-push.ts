@@ -16,8 +16,8 @@ export interface PushPayload {
   url: string;
   /** Notifications sharing a tag replace each other instead of stacking. */
   tag?: string;
-  /** Buzz again when this replaces a notification with the same tag. */
-  renotify?: boolean;
+  /** A notification removes the earlier ones of its group. */
+  group?: string;
 }
 
 export type PushSendResult =
