@@ -1,8 +1,8 @@
-name: Send reminder emails
+# Manual backup only. The 5-minute schedule lives in an external cron service,
+# because GitHub's scheduled runs were arriving hours apart.
+name: Send notifications (manual)
 
 on:
-  schedule:
-    - cron: "*/5 * * * *"
   workflow_dispatch: {}
 
 jobs:
@@ -19,15 +19,7 @@ jobs:
             echo "::error::CRON_SECRET secret is not set. Add a shared bearer token in Settings → Secrets and variables → Actions (must match the CRON_SECRET env var on your deployed app)."
             exit 1
           fi
-      - name: Call reminder email endpoint
-        run: |
-          curl -sf -X POST "${{ secrets.REMINDER_EMAIL_URL }}/api/cron/send-reminder-emails" \
-            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}"
-      # Runs even if the email step failed: the two channels retry independently
-      # (reminders.emailed_at vs reminders.pushed_at), so one outage must not
-      # also silence the other.
       - name: Call reminder push endpoint
-        if: ${{ !cancelled() }}
         run: |
           curl -sf -X POST "${{ secrets.REMINDER_EMAIL_URL }}/api/cron/send-reminder-pushes" \
             -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}"

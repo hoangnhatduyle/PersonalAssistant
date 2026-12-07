@@ -6,9 +6,9 @@ import { successResponse, unauthorizedResponse, serverErrorResponse } from "@/li
 
 /**
  * POST /api/cron/send-reminder-pushes -- web-push twin of send-reminder-emails,
- * invoked by the same GitHub Actions workflow
- * (.github/workflows/reminder-emails.yml) on its 5-minute schedule, never by an
- * end user. So, like that route, it does NOT use requireAuthenticatedContext():
+ * invoked every 5 minutes by an external
+ * cron service (or by hand from .github/workflows/reminder-emails.yml), never by
+ * an end user. So, like that route, it does NOT use requireAuthenticatedContext():
  * it checks the shared-secret bearer token and uses the service-role client to
  * see every user's reminders and push subscriptions.
  *

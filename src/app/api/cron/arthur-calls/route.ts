@@ -8,8 +8,8 @@ import { createServiceRoleClient } from "@/lib/supabase/service";
 export const maxDuration = 60;
 
 /**
- * POST /api/cron/arthur-calls -- invoked by the scheduled GitHub Actions
- * workflow, never by an end user: shared-secret bearer token and a
+ * POST /api/cron/arthur-calls -- invoked every 5 minutes by an external
+ * cron service, never by an end user: shared-secret bearer token and a
  * service-role client, like send-reminder-pushes.
  */
 export async function POST(request: Request) {
