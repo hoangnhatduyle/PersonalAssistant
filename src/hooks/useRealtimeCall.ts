@@ -54,8 +54,8 @@ function shouldEndOnHidden(): boolean {
 
 export interface UseRealtimeCall {
   snapshot: CallSnapshot;
-  /** Call straight from a click handler (see CallController.start). */
-  start: () => void;
+  /** Call straight from a click handler (see CallController.start). `placedCallId` answers one of his calls. */
+  start: (placedCallId?: string) => void;
   end: () => void;
   setMuted: (muted: boolean) => void;
   /** Ask the assistant something with a button instead of a voice (see CallController.sendUserText). */
@@ -98,7 +98,7 @@ export function useRealtimeCall(): UseRealtimeCall {
     if (snapshot.phase === "ended") invalidateAfterMutation(queryClient);
   }, [snapshot.phase, queryClient]);
 
-  const start = useCallback(() => void controller.start(), [controller]);
+  const start = useCallback((placedCallId?: string) => void controller.start(placedCallId), [controller]);
   const end = useCallback(() => controller.end("user"), [controller]);
   const setMuted = useCallback((muted: boolean) => controller.setMuted(muted), [controller]);
   const sendText = useCallback((text: string) => controller.sendUserText(text), [controller]);

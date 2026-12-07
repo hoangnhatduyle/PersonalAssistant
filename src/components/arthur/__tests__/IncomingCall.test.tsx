@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { IncomingCall } from "@/components/arthur/IncomingCall";
 
-const call = vi.hoisted(() => ({ start: vi.fn() }));
+const call = vi.hoisted(() => ({ answer: vi.fn() }));
 const router = vi.hoisted(() => ({ replace: vi.fn() }));
 const ringtone = vi.hoisted(() => ({ start: vi.fn(), stop: vi.fn() }));
 vi.mock("@/components/assistant/RealtimeCallProvider", () => ({ useCall: () => call }));
@@ -26,7 +26,7 @@ describe("IncomingCall", () => {
     await open();
     expect(ringtone.start).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("Tap for sound")).toBeNull();
-    expect(call.start).not.toHaveBeenCalled();
+    expect(call.answer).not.toHaveBeenCalled();
     expect(api.fetch).toHaveBeenCalledWith("/api/arthur/calls/ack", { method: "POST" });
   });
 
@@ -46,15 +46,23 @@ describe("IncomingCall", () => {
     fireEvent.click(screen.getByRole("button", { name: "Answer" }));
     expect(ringtone.stop).toHaveBeenCalled();
     expect(ringtone.start).toHaveBeenCalledTimes(1);
-    expect(call.start).toHaveBeenCalledTimes(1);
+    expect(call.answer).toHaveBeenCalledTimes(1);
     expect(router.replace).toHaveBeenCalledWith("/");
+  });
+
+  it("shows a real call's reason, answers about it and records the choice", async () => {
+    await open({ callId: "c-1", reason: "Essay is due in 6 hours" });
+    expect(screen.getByText("Essay is due in 6 hours")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Answer" }));
+    expect(call.answer).toHaveBeenCalledWith("c-1");
+    expect(api.fetch).toHaveBeenCalledWith("/api/arthur/calls/c-1", { method: "PATCH", body: { status: "answered" } });
   });
 
   it("leaves quietly on Not now", async () => {
     await open();
     fireEvent.click(screen.getByRole("button", { name: "Not now" }));
     expect(ringtone.stop).toHaveBeenCalled();
-    expect(call.start).not.toHaveBeenCalled();
+    expect(call.answer).not.toHaveBeenCalled();
     expect(router.replace).toHaveBeenCalledWith("/");
   });
 

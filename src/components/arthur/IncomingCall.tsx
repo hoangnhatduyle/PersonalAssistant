@@ -18,12 +18,15 @@ type Props = {
   /** Opened from the missed-call alert. */
   missed: boolean;
   urgent: boolean;
+  /** A real call's record and reason; both absent for a test. */
+  callId?: string;
+  reason?: string;
 };
 
 /** The screen an alert opens. Nothing is spent until Answer is tapped. */
-export function IncomingCall({ sentAt, missed, urgent }: Props) {
+export function IncomingCall({ sentAt, missed, urgent, callId, reason }: Props) {
   const router = useRouter();
-  const { start } = useCall();
+  const { answer: startAnswering } = useCall();
   const [isLate] = useState(() => missed || Date.now() - sentAt > STILL_RINGING_MS);
   const [isSilenced, setSilenced] = useState(false);
   const ringtone = useRef<Ringtone | null>(null);
@@ -52,15 +55,22 @@ export function IncomingCall({ sentAt, missed, urgent }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isLate]);
 
+  // The record is for history: failing to write it must not get in the way.
+  const report = (status: "answered" | "declined") => {
+    if (callId) void apiFetch(`/api/arthur/calls/${callId}`, { method: "PATCH", body: { status } }).catch(() => undefined);
+  };
+
   const answer = () => {
     stop();
     markCallHandled(sentAt);
-    start();
+    startAnswering(callId);
+    report("answered");
     router.replace("/");
   };
   const decline = () => {
     stop();
     markCallHandled(sentAt);
+    report("declined");
     router.replace("/");
   };
 
@@ -80,7 +90,7 @@ export function IncomingCall({ sentAt, missed, urgent }: Props) {
         <ArthurPortrait size="lg" />
       </div>
       <h1 className="font-display text-3xl font-semibold text-text-primary">{ASSISTANT_NAME}</h1>
-      <p className="max-w-xs text-text-secondary">This is your test call, sir.</p>
+      <p className="max-w-xs text-text-secondary">{reason ?? "This is your test call, sir."}</p>
       {isSilenced && <p className="text-xs text-text-secondary/70">Tap for sound</p>}
       <div className="mt-6 flex gap-14">
         <button

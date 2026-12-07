@@ -1,4 +1,4 @@
-import { EVENING_HOUR, type Candidate } from "@/lib/arthur-calls/candidates";
+import { eveningHour, type Candidate } from "@/lib/arthur-calls/candidates";
 import { CALL_KINDS, type CallSettings } from "@/lib/arthur-calls/settings";
 import { partsInZone, todayInZone } from "@/lib/format/zoned-datetime";
 
@@ -31,7 +31,7 @@ export function selectCall({ candidates, interviewTomorrow, history, settings, n
   if (today.length >= CALLS_A_DAY + URGENT_EXTRA) return null;
 
   // Otherwise an afternoon reason would use up the day before the evening interview call.
-  const isHoldingForInterview = settings.kinds.interview && interviewTomorrow && hour < EVENING_HOUR;
+  const isHoldingForInterview = settings.kinds.interview && interviewTomorrow && hour < eveningHour(settings.endHour);
 
   const candidate = [...candidates]
     .sort((a, b) => CALL_KINDS.indexOf(a.kind) - CALL_KINDS.indexOf(b.kind))

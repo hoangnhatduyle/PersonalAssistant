@@ -20,7 +20,11 @@ import { END_REASON_LABEL } from "@/lib/voice/realtime/end-reason-labels";
  * the ring tone, the tap-to-confirm handling, and the full-screen call view (portalled to <body>, so no
  * ancestor's transform or filter can pin it to a smaller box).
  */
-export interface CallContextValue extends UseRealtimeCall {
+export interface CallContextValue extends Omit<UseRealtimeCall, "start"> {
+  /** An ordinary call. Safe to use directly as a click handler. */
+  start: () => void;
+  /** Answers one of Arthur's calls (no id: a test). Call straight from a tap. */
+  answer: (placedCallId?: string) => void;
   /** Connecting, live or ending: the call holds the microphone and the audio output. */
   inCall: boolean;
   /** The call is running but its full-screen view is tucked away, so the user can use the app. */
@@ -54,12 +58,13 @@ export function RealtimeCallProvider({ children }: { children: ReactNode }) {
   // The ring is started inside the tap (iOS only plays sound begun by a user gesture) and runs
   // while the call is connecting; anything else, live, failed or ended, silences it.
   const stopRingback = useRef<(() => void) | null>(null);
-  const start = useCallback(() => {
+  const answer = useCallback((placedCallId?: string) => {
     stopRingback.current?.();
     stopRingback.current = startRingback();
     setWantsMinimized(false);
-    startCall();
+    startCall(placedCallId);
   }, [startCall]);
+  const start = useCallback(() => answer(), [answer]);
   useEffect(() => {
     if (snapshot.phase === "connecting") return;
     stopRingback.current?.();
@@ -94,8 +99,8 @@ export function RealtimeCallProvider({ children }: { children: ReactNode }) {
   };
 
   const value = useMemo<CallContextValue>(
-    () => ({ ...call, start, inCall, minimized, setMinimized: setWantsMinimized }),
-    [call, start, inCall, minimized],
+    () => ({ ...call, start, answer, inCall, minimized, setMinimized: setWantsMinimized }),
+    [call, start, answer, inCall, minimized],
   );
 
   return (

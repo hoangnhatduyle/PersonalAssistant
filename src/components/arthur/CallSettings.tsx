@@ -6,7 +6,7 @@ import { useToast } from "@/components/ui/Toast";
 import { usePushSubscription } from "@/hooks/usePushSubscription";
 import { apiFetch } from "@/lib/http/client";
 
-/** Arthur's calls. For now only the test ring, to see how a device behaves. */
+/** This device: whether it can ring, and a test call to hear it. */
 export function CallSettings() {
   const push = usePushSubscription();
   const { showToast } = useToast();

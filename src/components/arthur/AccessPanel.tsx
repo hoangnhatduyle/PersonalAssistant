@@ -74,7 +74,7 @@ export function AccessPanel() {
           </div>
         ))}
       </GlassPanel>
-      <p className="text-xs text-text-secondary">Employers, applications and posts: never shared.</p>
+      <p className="text-xs text-text-secondary">Employers, applications and posts: never shared, except that interview calls (off unless you switch them on under Calls) use the time, round and employer name.</p>
       <p className="text-xs text-text-secondary">Taking access away also starts a fresh conversation, so earlier answers are not carried forward.</p>
     </div>
   );

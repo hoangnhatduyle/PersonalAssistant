@@ -28,7 +28,7 @@ describe("AccessPanel", () => {
 
   it("states what is never shared", async () => {
     renderWithProviders(<AccessPanel />);
-    expect(await screen.findByText(/employers, applications and posts: never shared/i)).toBeInTheDocument();
+    expect(await screen.findByText(/employers, applications and posts: never shared, except that interview calls/i)).toBeInTheDocument();
   });
 
   it("saves the one area that was changed and shows the new level", async () => {

@@ -20,6 +20,17 @@ export const DEFAULT_CALL_SETTINGS: CallSettings = {
   endHour: 21,
 };
 
+/** What the settings screen saves: complete, and nothing else. */
+export const callSettingsSchema = z
+  .object({
+    enabled: z.boolean(),
+    kinds: z.object(Object.fromEntries(CALL_KINDS.map((kind) => [kind, z.boolean()])) as Record<CallKind, z.ZodBoolean>).strict(),
+    startHour: z.number().int().min(0).max(23),
+    endHour: z.number().int().min(1).max(24),
+  })
+  .strict()
+  .refine(({ startHour, endHour }) => startHour < endHour);
+
 const storedSchema = z
   .object({
     enabled: z.boolean(),

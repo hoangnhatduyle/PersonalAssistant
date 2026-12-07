@@ -199,7 +199,7 @@ export class CallController {
    * and the microphone request both have to happen inside the user gesture on
    * iOS, so they are issued before anything is awaited.
    */
-  async start(): Promise<void> {
+  async start(placedCallId?: string): Promise<void> {
     // A call that has ended leaves its last state on screen (the end note, the diagnostics);
     // "Call again" starts a fresh one from a clean slate. A call in progress is left alone.
     if (this.snapshot.phase === "ended") this.resetForNewCall();
@@ -215,7 +215,9 @@ export class CallController {
     try {
       // Mic first, so a refused permission never starts (or bills) a call.
       this.stream = await micRequest;
-      const session = await this.postJson<SessionResponse>(`/api/voice/realtime/session${this.deps.pageQuery?.() ?? ""}`, {});
+      const page = this.deps.pageQuery?.() ?? "";
+      const placed = placedCallId ? `${page ? "&" : "?"}call=${encodeURIComponent(placedCallId)}` : "";
+      const session = await this.postJson<SessionResponse>(`/api/voice/realtime/session${page}${placed}`, {});
       this.callId = session.callId;
       this.update({ maxSeconds: session.maxSeconds, secondsLeft: session.maxSeconds });
       if (session.externalSpeech) {

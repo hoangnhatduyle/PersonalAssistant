@@ -29,6 +29,7 @@ const baseSnapshot: CallSnapshot = {
 const call: CallContextValue = {
   snapshot: baseSnapshot,
   start: vi.fn(),
+  answer: vi.fn(),
   end: vi.fn(),
   setMuted: vi.fn(),
   sendText: vi.fn(),

@@ -1,5 +1,6 @@
 import OpenAI from "openai";
 import { requireAuthenticatedContext } from "@/lib/api/auth";
+import { findPlacedCall, SPOKEN_MS } from "@/lib/arthur-calls/call-record";
 import { rateLimitedResponse, serverErrorResponse, successResponse } from "@/lib/api/response";
 import { parsePageContext } from "@/lib/assistant/page-context";
 import { requireEnv } from "@/lib/env";
@@ -35,7 +36,14 @@ export async function POST(request: Request) {
     // A previous call that never reported its end (app killed) must not stay open.
     await supabase.rpc("close_open_voice_realtime_calls");
 
-    const { instructions, voice, speed, externalSpeech, greeting } = await buildCallInstructions(supabase, user.id, now, undefined, parsePageContext(new URL(request.url).searchParams), { raiseFollowUp: true });
+    const params = new URL(request.url).searchParams;
+    // Answering one of his calls: he opens with its reason, from the stored row.
+    const placed = await findPlacedCall(supabase, user.id, params.get("call"), SPOKEN_MS);
+    const { instructions, voice, speed, externalSpeech, greeting } = await buildCallInstructions(supabase, user.id, now, undefined, parsePageContext(params), {
+      // A call about something else stays on that subject.
+      raiseFollowUp: !placed || placed.kind === "follow_up",
+      placed,
+    });
     const model = resolveModel();
     const openai = new OpenAI({ apiKey: requireEnv("OPENAI_API_KEY") });
     const secret = await openai.realtime.clientSecrets.create({

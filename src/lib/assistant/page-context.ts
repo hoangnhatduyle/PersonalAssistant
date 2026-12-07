@@ -64,7 +64,7 @@ export const PAGE_PRESENTATION: Record<PageKind, { looking: string; chips: reado
 
 /** Pages he is told nothing about still get an honest line of their own. */
 const QUIET_PAGES: ReadonlyArray<readonly [RegExp, string]> = [
-  [/^\/library(\/(employers|posts)(\/|$)|$)/, "Posts and employers are private from me, sir."],
+  [/^\/library(\/(employers|posts)(\/|$)|$)/, "I don't look at posts or employers from here, sir."],
   [/^\/settings$/, "Adjusting the arrangements, sir?"],
   [/^\/arthur(\/|$)/, "What I know, and what I may do."],
 ];

@@ -77,7 +77,7 @@ describe("ArthurBar", () => {
     pathname.value = "/library/employers";
     render(<ArthurBar />);
     fireEvent.click(ask());
-    expect(screen.getByText("Posts and employers are private from me, sir.")).toBeInTheDocument();
+    expect(screen.getByText("I don't look at posts or employers from here, sir.")).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "Suggestions" })).not.toBeInTheDocument();
   });
 

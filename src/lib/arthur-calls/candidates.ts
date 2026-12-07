@@ -34,18 +34,20 @@ export interface CallSources {
 const HOUR_MS = 60 * 60_000;
 const FINAL_MS = 12 * HOUR_MS;
 const STUDY_MS = 48 * HOUR_MS;
-/** Interviews, clashes and follow-ups ring in the evening. */
-export const EVENING_HOUR = 18;
+/** Interviews, clashes and follow-ups ring at 6 PM, or in the last calling hour if calls stop sooner. */
+export const eveningHour = (endHour: number) => Math.min(18, endHour - 1);
 const REASON_MAX = 200;
 const OPENING_MAX = 400;
 
 const clip = (text: string, max: number) => (text.length <= max ? text : `${text.slice(0, max - 1)}…`);
+// The opening line is spoken from inside a quoted instruction, and carries the user's own titles.
+const speakable = (text: string) => text.replace(/["\u201C\u201D]/g, "'").replace(/\s+/g, " ");
 const make = (kind: CallKind, itemKey: string, reason: string, openingLine: string): Candidate => ({
   kind,
   itemKey,
   urgent: kind === "final_warning" || kind === "urgent_task",
   reason: clip(reason, REASON_MAX),
-  openingLine: clip(openingLine, OPENING_MAX),
+  openingLine: clip(speakable(openingLine), OPENING_MAX),
 });
 
 function nextDay(dateKey: string): string {
@@ -67,7 +69,7 @@ export function collectCandidates(
   const today = todayInZone(timeZone, now);
   const tomorrow = nextDay(today);
   const { hour } = partsInZone(now, timeZone);
-  const isEvening = hour >= EVENING_HOUR;
+  const isEvening = hour >= eveningHour(hours.endHour);
 
   // In the last hour of calling, whatever falls due before calls reopen cannot wait for its 12-hour mark.
   const reopens = Date.parse(zonedPartsToIso(tomorrow, `${String(hours.startHour).padStart(2, "0")}:00`, timeZone) ?? "");
