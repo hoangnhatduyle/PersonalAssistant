@@ -109,7 +109,7 @@ export function EmailAttentionCard({ open, onToggle }: ReportProps) {
 
   return (
     <>
-      <ArthurReport title="Needs your attention" summary={summary} open={open} onToggle={onToggle} testId="email-attention-card">
+      <ArthurReport title="Needs your attention" summary={summary} attention={items.length > 0} open={open} onToggle={onToggle} testId="email-attention-card">
       <Button size="sm" variant="secondary" className="self-start" onClick={() => setPanelOpen((shown) => !shown)} aria-expanded={panelOpen}>
         Ask Arthur to check
       </Button>

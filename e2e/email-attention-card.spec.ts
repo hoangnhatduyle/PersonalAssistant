@@ -12,6 +12,7 @@ test("Today shows 'Needs your attention' as an empty report with an Ask Arthur t
   });
   await createUserAndSignIn(page);
 
+  await page.getByRole("button", { name: /Arthur's reports/ }).click();
   const tab = page.getByTestId("email-attention-card-tab");
   await expect(tab.getByText("Needs your attention")).toBeVisible();
   await expect(tab.getByText(/no flagged emails/i)).toBeVisible();
@@ -39,6 +40,7 @@ test("a stored Needs-action email appears on the card with its reason and can be
   );
 
   await page.goto("/");
+  await page.getByRole("button", { name: /Arthur's reports/ }).click();
   await page.getByTestId("email-attention-card-tab").click();
   const card = page.getByTestId("email-attention-card");
   await expect(card.getByText("Lease renewal due Friday")).toBeVisible();

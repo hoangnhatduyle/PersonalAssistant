@@ -17,6 +17,8 @@ test("Today keeps Arthur's three reports inside his greeting, one open at a time
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
     await page.waitForLoadState("networkidle");
+    for (const tab of [daily, weekly, mail]) await expect(tab).toBeHidden();
+    await greeting.getByRole("button", { name: /Arthur's reports/ }).click();
     for (const tab of [daily, weekly, mail]) await expect(tab).toHaveAttribute("aria-expanded", "false");
     await page.screenshot({ path: testInfo.outputPath(`today-${width}.png`) });
 

@@ -34,4 +34,18 @@ describe("ArthurPresence", () => {
     expect(call.setMinimized).toHaveBeenCalledWith(false);
     expect(call.start).not.toHaveBeenCalled();
   });
+
+  it("keeps the reports folded until asked for", () => {
+    render(
+      <ArthurPresence>
+        <p>Daily report</p>
+      </ArthurPresence>,
+    );
+    const toggle = screen.getByRole("button", { name: /Arthur's reports/ });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByText("Daily report")).not.toBeVisible();
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("Daily report")).toBeVisible();
+  });
 });

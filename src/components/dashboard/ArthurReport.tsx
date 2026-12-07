@@ -11,6 +11,8 @@ type Props = {
   tone?: "teal" | "indigo";
   /** A short flag beside the title, e.g. "Ready for review". */
   badge?: string;
+  /** Something here is waiting for the user, so the folded list should say so. */
+  attention?: boolean;
   testId?: string;
   children: ReactNode;
 };
@@ -22,7 +24,7 @@ const TITLE_TONE = { teal: "text-accent-teal", indigo: "text-accent-indigo" };
  * when open, its contents across the full width under the row (directly under
  * its own tab where the tabs stack). Meant to sit in ArthurPresence's grid.
  */
-export function ArthurReport({ title, summary, open, onToggle, tone = "teal", badge, testId, children }: Props) {
+export function ArthurReport({ title, summary, open, onToggle, tone = "teal", badge, attention = Boolean(badge), testId, children }: Props) {
   const panelId = useId();
 
   return (
@@ -31,6 +33,7 @@ export function ArthurReport({ title, summary, open, onToggle, tone = "teal", ba
         type="button"
         onClick={onToggle}
         aria-expanded={open}
+        data-attention={attention ? "" : undefined}
         aria-controls={open ? panelId : undefined}
         data-testid={testId ? `${testId}-tab` : undefined}
         className={`flex min-w-0 flex-col items-start gap-1.5 rounded-panel border px-4 py-3 text-left transition-colors ${

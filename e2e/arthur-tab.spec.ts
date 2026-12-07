@@ -12,7 +12,7 @@ test.describe("Arthur tab: Access", () => {
     await expect(page).toHaveURL(/\/arthur\/about$/);
     await page.getByRole("navigation", { name: "Arthur sections" }).getByRole("link", { name: "Access" }).click();
 
-    await expect(page.getByText("Employers, applications and posts: never shared.")).toBeVisible();
+    await expect(page.getByText(/^Employers, applications and posts: never shared/)).toBeVisible();
     await page.getByLabel("My schedule").selectOption("off");
     await expect
       .poll(async () => (await admin.from("user_preferences").select("arthur_access").eq("user_id", user.userId).single()).data?.arthur_access)
@@ -22,6 +22,7 @@ test.describe("Arthur tab: Access", () => {
 
     // With the schedule off, the briefing is refused before any model is called.
     await page.goto("/");
+    await page.getByRole("button", { name: /Arthur's reports/ }).click();
     await page.getByRole("button", { name: /Daily Intelligence/ }).click();
     await page.getByRole("button", { name: "Ask Arthur for today's briefing" }).click();
     await expect(page.getByText("You have not given me access to your schedule, sir.")).toBeVisible();
