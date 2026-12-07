@@ -31,6 +31,13 @@ describe("ringDevices", () => {
     expect(new Set(payloads.map((p) => p.group)).size).toBe(1);
   });
 
+  it("stops as soon as the call is picked up, with no missed call", async () => {
+    const deps = setup();
+    const isPickedUp = vi.fn(async () => true);
+    await ringDevices([phone], call, { ...deps, isPickedUp });
+    expect(deps.send).toHaveBeenCalledTimes(1);
+  });
+
   it("drops a dead device and reports it", async () => {
     const deps = setup((endpoint) => (endpoint === laptop.endpoint ? "gone" : "sent"));
     const result = await ringDevices([phone, laptop], call, deps);

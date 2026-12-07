@@ -3,6 +3,8 @@
  * higher one for urgent calls. Generated in code and played through <audio>,
  * for the same reasons as ringback.ts.
  */
+import { encodeWav } from "@/lib/voice/wav";
+
 const SAMPLE_RATE = 16000;
 const NOTE_SECONDS = 0.55;
 const ECHO_SECONDS = 0.24;
@@ -10,7 +12,6 @@ const ECHO_LEVEL = 0.3;
 const ATTACK_SECONDS = 0.015;
 const AMPLITUDE = 0.22;
 const MAX_RING_SECONDS = 30;
-const WAV_HEADER_BYTES = 44;
 
 type Note = readonly [hertz: number, atSeconds: number];
 const CALM: { loopSeconds: number; notes: readonly Note[] } = {
@@ -39,26 +40,7 @@ export function buildRingtoneWav(urgent: boolean): Uint8Array {
     }
   }
 
-  const wav = new Uint8Array(WAV_HEADER_BYTES + total * 2);
-  const view = new DataView(wav.buffer);
-  const text = (offset: number, value: string) => {
-    for (let i = 0; i < value.length; i += 1) wav[offset + i] = value.charCodeAt(i);
-  };
-  text(0, "RIFF");
-  view.setUint32(4, wav.byteLength - 8, true);
-  text(8, "WAVE");
-  text(12, "fmt ");
-  view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true); // PCM
-  view.setUint16(22, 1, true); // mono
-  view.setUint32(24, SAMPLE_RATE, true);
-  view.setUint32(28, SAMPLE_RATE * 2, true);
-  view.setUint16(32, 2, true);
-  view.setUint16(34, 16, true);
-  text(36, "data");
-  view.setUint32(40, total * 2, true);
-  mix.forEach((sample, i) => view.setInt16(WAV_HEADER_BYTES + i * 2, Math.round(Math.max(-1, Math.min(1, sample)) * 32767), true));
-  return wav;
+  return encodeWav(mix, SAMPLE_RATE);
 }
 
 export interface Ringtone {

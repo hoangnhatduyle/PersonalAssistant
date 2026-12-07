@@ -1,8 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ASSISTANT_AVATAR_URL, ASSISTANT_NAME } from "@/lib/brand";
+import { playLaunchSound } from "@/lib/voice/launch-sound";
 import "./launch-splash.css";
 
 /**
@@ -21,17 +22,31 @@ const STATEMENT = ["At", "your", "service,", "sir."];
  */
 export function LaunchSplash() {
   const [phase, setPhase] = useState<"playing" | "leaving" | "gone">("playing");
+  const splash = useRef<HTMLDivElement>(null);
+  const stopSound = useRef<(() => void) | null>(null);
+
+  // Only when the animation is actually showing.
+  useEffect(() => {
+    if (!window.matchMedia?.("(display-mode: standalone)").matches || splash.current?.hasAttribute("data-seen")) return;
+    stopSound.current = playLaunchSound();
+    return () => stopSound.current?.();
+  }, []);
+
   if (phase === "gone") return null;
 
   return (
     <>
       <div
+        ref={splash}
         id="launch-splash"
         aria-hidden="true"
         className="launch-splash"
         data-leaving={phase === "leaving"}
         suppressHydrationWarning
-        onClick={() => setPhase("leaving")}
+        onClick={() => {
+          stopSound.current?.();
+          setPhase("leaving");
+        }}
         onAnimationEnd={(event) => {
           if (event.target === event.currentTarget) setPhase("gone");
         }}

@@ -6,6 +6,7 @@ import { ArthurPortrait } from "@/components/arthur/ArthurPortrait";
 import { useCall } from "@/components/assistant/RealtimeCallProvider";
 import { markCallHandled } from "@/lib/arthur-calls/pending";
 import { ASSISTANT_NAME } from "@/lib/brand";
+import { apiFetch } from "@/lib/http/client";
 import { startRingtone, type Ringtone } from "@/lib/voice/ringtone";
 
 const STILL_RINGING_MS = 10 * 60_000;
@@ -41,7 +42,11 @@ export function IncomingCall({ sentAt, missed, urgent }: Props) {
   };
 
   useEffect(() => {
-    if (!isLate) ring();
+    if (!isLate) {
+      ring();
+      // If this fails the alerts simply carry on.
+      void apiFetch("/api/arthur/calls/ack", { method: "POST" }).catch(() => undefined);
+    }
     return stop;
     // Ring once for this screen; `ring` is new on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps

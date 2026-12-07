@@ -16,6 +16,8 @@ export interface RingCall {
 export interface RingDeps {
   send: (subscription: PushSubscriptionRecord, payload: PushPayload, ttlSeconds?: number) => Promise<PushSendResult>;
   sleep: (ms: number) => Promise<unknown>;
+  /** True once the user has opened the call: nothing more is sent. */
+  isPickedUp?: () => Promise<boolean>;
 }
 
 type Device = PushSubscriptionRecord & { id: string };
@@ -44,7 +46,10 @@ export async function ringDevices(devices: readonly Device[], call: RingCall, de
         }),
     );
 
+  const pickedUp = async () => (await deps.isPickedUp?.()) === true;
+
   for (let alert = 1; alert <= call.alerts; alert += 1) {
+    if (alert > 1 && (await pickedUp())) return { goneIds: [...goneIds] };
     await sendToAll(
       // Its own tag, so each one buzzes; the group leaves only the newest on screen.
       { title: "\u{1F4DE} Arthur is calling", body: call.reason, url: call.url, tag: `${group}-${alert}`, group },
@@ -52,6 +57,7 @@ export async function ringDevices(devices: readonly Device[], call: RingCall, de
     );
     await deps.sleep(ALERT_GAP_MS);
   }
+  if (await pickedUp()) return { goneIds: [...goneIds] };
   await sendToAll({ title: "Missed call from Arthur", body: call.reason, url: `${call.url}&missed=1`, tag: `${group}-missed`, group });
 
   return { goneIds: [...goneIds] };

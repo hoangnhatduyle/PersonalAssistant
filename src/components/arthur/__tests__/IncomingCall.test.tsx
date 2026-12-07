@@ -7,6 +7,8 @@ const router = vi.hoisted(() => ({ replace: vi.fn() }));
 const ringtone = vi.hoisted(() => ({ start: vi.fn(), stop: vi.fn() }));
 vi.mock("@/components/assistant/RealtimeCallProvider", () => ({ useCall: () => call }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
+const api = vi.hoisted(() => ({ fetch: vi.fn(async () => ({ data: null })) }));
+vi.mock("@/lib/http/client", () => ({ apiFetch: api.fetch }));
 vi.mock("@/lib/voice/ringtone", () => ({ startRingtone: ringtone.start }));
 
 const rings = (allowed: boolean) => ringtone.start.mockReturnValue({ started: Promise.resolve(allowed), stop: ringtone.stop });
@@ -25,6 +27,7 @@ describe("IncomingCall", () => {
     expect(ringtone.start).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("Tap for sound")).toBeNull();
     expect(call.start).not.toHaveBeenCalled();
+    expect(api.fetch).toHaveBeenCalledWith("/api/arthur/calls/ack", { method: "POST" });
   });
 
   it("asks for a tap when sound is refused, and a tap anywhere rings", async () => {

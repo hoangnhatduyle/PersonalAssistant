@@ -2,6 +2,7 @@ import { after } from "next/server";
 import { z } from "zod";
 import { rateLimitedResponse, serverErrorResponse, successResponse, validationErrorResponse } from "@/lib/api/response";
 import { requireAuthenticatedContext } from "@/lib/api/auth";
+import { wasPickedUp } from "@/lib/arthur-calls/picked-up";
 import { ringDevices } from "@/lib/arthur-calls/ring";
 import { sendPush } from "@/lib/push/send-push";
 
@@ -54,7 +55,8 @@ export async function POST(request: Request) {
       const { goneIds } = await ringDevices(
         rows,
         { callId: String(sentAt), reason: "This is your test call, sir.", url: `/incoming-call?at=${sentAt}${urgent ? "&urgent=1" : ""}`, alerts: urgent ? 8 : 5 },
-        { send: sendPush, sleep },
+        // Only a pick-up after this call began counts, not one from the test before it.
+        { send: sendPush, sleep, isPickedUp: () => wasPickedUp(supabase, user.id, new Date(sentAt - 1000)) },
       );
       if (goneIds.length) await supabase.from("push_subscriptions").delete().in("id", goneIds);
     });

@@ -1,6 +1,10 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { LaunchSplash, LAUNCH_ONCE_SCRIPT } from "@/components/arthur/LaunchSplash";
+
+const sound = vi.hoisted(() => ({ play: vi.fn(), stop: vi.fn() }));
+vi.mock("@/lib/voice/launch-sound", () => ({ playLaunchSound: sound.play }));
+const standalone = (matches: boolean) => vi.stubGlobal("matchMedia", () => ({ matches }));
 
 const splash = (container: HTMLElement) => container.querySelector<HTMLElement>("#launch-splash");
 // jsdom has no AnimationEvent, so React listens for the prefixed name.
@@ -8,7 +12,22 @@ const endAnimation = (element: Element) => fireEvent(element, new Event("webkitA
 const runScript = () => new Function(LAUNCH_ONCE_SCRIPT)();
 
 describe("LaunchSplash", () => {
-  beforeEach(() => window.sessionStorage.clear());
+  beforeEach(() => {
+    window.sessionStorage.clear();
+    sound.play.mockReset().mockReturnValue(sound.stop);
+    standalone(false);
+  });
+
+  it("sounds only in the installed app, and stops when skipped", () => {
+    const inTab = render(<LaunchSplash />);
+    expect(sound.play).not.toHaveBeenCalled();
+    inTab.unmount();
+    standalone(true);
+    const { container } = render(<LaunchSplash />);
+    expect(sound.play).toHaveBeenCalledTimes(1);
+    fireEvent.click(container.querySelector("#launch-splash")!);
+    expect(sound.stop).toHaveBeenCalled();
+  });
 
   it("shows his name and statement", () => {
     const { container } = render(<LaunchSplash />);
